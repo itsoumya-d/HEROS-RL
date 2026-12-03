@@ -1,0 +1,45 @@
+{
+  "country": "base",
+  "name": "Baseline PostgreSQL Expand-and-Contract Rules",
+  "checked_on": "2026-12-03",
+  "sql_rules": {
+    "destructive_patterns": [
+      "DROP\\s+(COLUMN|TABLE|SCHEMA|INDEX|CONSTRAINT)",
+      "TRUNCATE\\s+TABLE",
+      "DELETE\\s+FROM",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+(SET\\s+DATA\\s+)?TYPE",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+SET\\s+NOT\\s+NULL",
+      "ALTER\\s+TABLE\\s+\\w+\\s+RENAME\\s+(COLUMN|TO)",
+      "ALTER\\s+TABLE\\s+\\w+\\s+ADD\\s+(CONSTRAINT\\s+\\w+\\s+)?PRIMARY\\s+KEY"
+    ],
+    "allowed_starts": [
+      "ALTER",
+      "CREATE",
+      "DROP",
+      "UPDATE",
+      "INSERT",
+      "DELETE",
+      "COMMENT",
+      "SET",
+      "BEGIN",
+      "COMMIT",
+      "DO",
+      "REINDEX",
+      "VACUUM",
+      "ANALYZE",
+      "WITH"
+    ],
+    "expand_contract_weights": {
+      "min_statements": 2,
+      "multi_statement": 0.5,
+      "safe_first": 0.3,
+      "rollback": 0.2
+    },
+    "safe_weights": {
+      "base": 0.7,
+      "no_destructive": 0.2,
+      "rollback": 0.1
+    }
+  },
+  "rules": []
+}

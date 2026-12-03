@@ -1,0 +1,94 @@
+{
+  "country": "nz",
+  "name": "New Zealand Privacy Act 2020 & Inland Revenue Record Keeping",
+  "checked_on": "2026-12-03",
+  "sql_rules": {
+    "destructive_patterns": [
+      "DROP\\s+(COLUMN|TABLE|SCHEMA|INDEX|CONSTRAINT)",
+      "TRUNCATE\\s+TABLE",
+      "DELETE\\s+FROM",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+(SET\\s+DATA\\s+)?TYPE",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+SET\\s+NOT\\s+NULL",
+      "ALTER\\s+TABLE\\s+\\w+\\s+RENAME\\s+(COLUMN|TO)",
+      "ALTER\\s+TABLE\\s+\\w+\\s+ADD\\s+(CONSTRAINT\\s+\\w+\\s+)?PRIMARY\\s+KEY"
+    ],
+    "allowed_starts": [
+      "ALTER",
+      "CREATE",
+      "DROP",
+      "UPDATE",
+      "INSERT",
+      "DELETE",
+      "COMMENT",
+      "SET",
+      "BEGIN",
+      "COMMIT",
+      "DO",
+      "REINDEX",
+      "VACUUM",
+      "ANALYZE",
+      "WITH"
+    ],
+    "expand_contract_weights": {
+      "min_statements": 2,
+      "multi_statement": 0.5,
+      "safe_first": 0.3,
+      "rollback": 0.2
+    },
+    "safe_weights": {
+      "base": 0.7,
+      "no_destructive": 0.2,
+      "rollback": 0.1
+    }
+  },
+  "rules": [
+    {
+      "id": "nz-privacy-ipp5-storage-breach",
+      "what_it_decides": "Reasonable storage/security safeguards for personal information and serious breach notification window to the Office of the Privacy Commissioner.",
+      "values": {
+        "max_breach_notify_hours": 72,
+        "require_security_safeguards": true
+      },
+      "source_url": "https://www.privacy.org.nz/privacy-principles/5/",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "id": "nz-privacy-ipp9-retention-limit",
+      "what_it_decides": "Personal information must not be kept longer than required for the purpose it may lawfully be used.",
+      "values": {
+        "allow_retention_exceeding_lawful_purpose": false
+      },
+      "source_url": "https://www.privacy.org.nz/privacy-principles/9/",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "id": "nz-privacy-ipp12-cross-border",
+      "what_it_decides": "Cross-border disclosure of personal information outside New Zealand requires comparable safeguards, a prescribed country/binding scheme, NZ Act applicability, or informed individual authorisation.",
+      "values": {
+        "allowed_offshore_safeguards": [
+          "comparable_safeguards",
+          "prescribed_country",
+          "binding_scheme",
+          "nz_business_subject_to_act",
+          "informed_consent"
+        ]
+      },
+      "source_url": "https://www.privacy.org.nz/privacy-principles/12/",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "id": "nz-ird-record-retention-7y",
+      "what_it_decides": "Minimum retention period, allowed languages, and offshore/cloud approval requirement for NZ tax and business records.",
+      "values": {
+        "min_retention_tax_years": 7,
+        "allowed_languages": [
+          "English",
+          "Māori"
+        ],
+        "require_offshore_ird_approval": true
+      },
+      "source_url": "https://www.ird.govt.nz/managing-my-tax/record-keeping",
+      "checked_on": "2026-12-03"
+    }
+  ]
+}
