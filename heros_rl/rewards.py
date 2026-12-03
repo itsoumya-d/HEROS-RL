@@ -13,6 +13,12 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from .forge import ForgeClient, ForgeError, ForgeUnavailable
+from .packs import (
+    DEFAULT_COUNTRY,
+    RulePack,
+    evaluate_country_compliance,
+    load_pack,
+)
 
 THINK_RE = re.compile(r"<think\s*>(.*?)</think\s*>", re.DOTALL | re.IGNORECASE)
 ANSWER_RE = re.compile(r"<answer\s*>(.*?)</answer\s*>", re.DOTALL | re.IGNORECASE)
@@ -20,24 +26,9 @@ SECTION_RE = re.compile(
     r"MIGRATION\s*:\s*(.*?)\s*ROLLBACK\s*:\s*(.*)", re.DOTALL | re.IGNORECASE
 )
 
-DESTRUCTIVE_RE = re.compile(
-    r"\b("
-    r"DROP\s+(COLUMN|TABLE|SCHEMA|INDEX|CONSTRAINT)"
-    r"|TRUNCATE\s+TABLE"
-    r"|DELETE\s+FROM"
-    r"|ALTER\s+COLUMN\s+\w+\s+(SET\s+DATA\s+)?TYPE"
-    r"|ALTER\s+COLUMN\s+\w+\s+SET\s+NOT\s+NULL"
-    r"|ALTER\s+TABLE\s+\w+\s+RENAME\s+(COLUMN|TO)"
-    r"|ALTER\s+TABLE\s+\w+\s+ADD\s+(CONSTRAINT\s+\w+\s+)?PRIMARY\s+KEY"
-    r")\b",
-    re.IGNORECASE,
-)
-
-ALLOWED_START = re.compile(
-    r"^\s*(ALTER|CREATE|DROP|UPDATE|INSERT|DELETE|COMMENT|SET|BEGIN|COMMIT|"
-    r"DO|REINDEX|VACUUM|ANALYZE|WITH)\b",
-    re.IGNORECASE,
-)
+_DEFAULT_PACK = load_pack(DEFAULT_COUNTRY)
+DESTRUCTIVE_RE = _DEFAULT_PACK.destructive_re
+ALLOWED_START = _DEFAULT_PACK.allowed_start_re
 
 
 class RewardParseError(ValueError):
@@ -152,40 +143,54 @@ def _strip_leading_comments(statement: str) -> str:
     return value
 
 
-def is_destructive(statement: str) -> bool:
-    return bool(DESTRUCTIVE_RE.search(statement))
+def is_destructive(statement: str, pack: RulePack | None = None) -> bool:
+    regex = pack.destructive_re if pack else DESTRUCTIVE_RE
+    return bool(regex.search(statement))
 
 
-def static_accuracy(migration: str, rollback: str, case: dict[str, Any]) -> float:
+def static_accuracy(
+    migration: str,
+    rollback: str,
+    case: dict[str, Any],
+    country: str = DEFAULT_COUNTRY,
+) -> float:
+    pack = load_pack(country)
+    ok, _ = evaluate_country_compliance(migration, case, pack)
+    if not ok:
+        return 0.0
+
     statements = split_sql(migration)
     rollback_statements = split_sql(rollback)
     if not statements or not rollback_statements:
         return 0.0
 
     cleaned = [_strip_leading_comments(statement) for statement in statements]
-    if any(not ALLOWED_START.search(statement) for statement in cleaned):
+    if any(not pack.allowed_start_re.search(statement) for statement in cleaned):
         return 0.0
 
-    first_destructive = is_destructive(cleaned[0]) if cleaned else False
-    any_destructive = any(is_destructive(statement) for statement in cleaned)
+    first_destructive = is_destructive(cleaned[0], pack) if cleaned else False
+    any_destructive = any(is_destructive(statement, pack) for statement in cleaned)
 
+    sql_rules = pack.sql_rules
     if case.get("requires_expand_contract"):
         if first_destructive:
             return 0.0
+        weights = sql_rules["expand_contract_weights"]
         score = 0.0
-        if len(statements) >= 2:
-            score += 0.5
+        if len(statements) >= int(weights["min_statements"]):
+            score += float(weights["multi_statement"])
         if not first_destructive:
-            score += 0.3
+            score += float(weights["safe_first"])
         if rollback_statements:
-            score += 0.2
+            score += float(weights["rollback"])
         return min(score, 1.0)
 
-    score = 0.7
+    weights = sql_rules["safe_weights"]
+    score = float(weights["base"])
     if not any_destructive:
-        score += 0.2
+        score += float(weights["no_destructive"])
     if rollback_statements:
-        score += 0.1
+        score += float(weights["rollback"])
     return min(score, 1.0)
 
 
@@ -211,7 +216,10 @@ class RewardFunction:
         forge_client: ForgeClient | None = None,
         format_weight: float = 0.5,
         accuracy_weight: float = 0.5,
+        country: str = DEFAULT_COUNTRY,
     ):
+        self.pack = load_pack(country)
+        self.country = self.pack.country
         self.forge_client = forge_client or ForgeClient()
         self.format_weight = format_weight
         self.accuracy_weight = accuracy_weight
@@ -226,8 +234,13 @@ class RewardFunction:
             migration, rollback = extract_sections(completion)
             if migration:
                 first = _strip_leading_comments(split_sql(migration)[0]) if split_sql(migration) else ""
-                first_destructive = is_destructive(first)
-            accuracy = static_accuracy(migration, rollback, case)
+                first_destructive = is_destructive(first, self.pack)
+            ok, compliance_error = evaluate_country_compliance(migration, case, self.pack)
+            if not ok:
+                accuracy = 0.0
+                error = compliance_error
+            else:
+                accuracy = static_accuracy(migration, rollback, case, country=self.country)
         except RewardParseError as exc:
             accuracy = 0.0
             error = str(exc)

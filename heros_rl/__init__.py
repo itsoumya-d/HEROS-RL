@@ -14,6 +14,13 @@ from .mining import (
     path_pattern,
     tokenize,
 )
+from .packs import (
+    RulePack,
+    UnknownCountryPackError,
+    evaluate_country_compliance,
+    list_countries,
+    load_pack,
+)
 from .prompts import SYSTEM_PROMPT, build_prompt
 from .pipeline import (
     DataSchemaContract,
@@ -48,11 +55,16 @@ __all__ = [
     "tokenize",
     "RewardBreakdown",
     "RewardFunction",
+    "RulePack",
     "SYSTEM_PROMPT",
+    "UnknownCountryPackError",
     "build_prompt",
+    "evaluate_country_compliance",
     "extract_sections",
     "format_reward",
     "group_relative_advantages",
     "grpo_loss",
+    "list_countries",
+    "load_pack",
     "split_sql",
 ]

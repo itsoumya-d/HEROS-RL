@@ -199,6 +199,31 @@ steps:
 does not learn — the expected failure mode of a group baseline with no group.
 `G >= 4` solves the toy task. Full details are in [RESULTS.md](RESULTS.md).
 
+## Country rules & compliance packs
+
+Rules as of 2026-12-03. Select the country pack explicitly (`RewardFunction(country="nz")`; default is `"base"`). Unknown country codes fail loudly with `UnknownCountryPackError`.
+
+| Country | Pack path | Rules covered |
+|---|---|---|
+| `base` (default) | `packs/base/rules.json` | PostgreSQL expand-and-contract DDL audit & weights |
+| `nz` (New Zealand) | `packs/nz/rules.json` | Baseline SQL audit + Privacy Act 2020 (IPP 5, IPP 9, IPP 12) & IRD 7-year record retention / offshore approval |
+
+Official sources and fetch dates are pinned in `sources.lock.json`.
+
+Verify both baseline and country-pack tests with one command (0/7 NZ & failure cases handled before -> 7/7 after; 55/55 unit tests passing without torch):
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+### Not covered yet
+
+- Privacy Act 2020 IPPs 1–4, 6–8, 10–11, and IPP 13 unique identifier restrictions
+- New Zealand GST taxable supply invoicing breakdowns and PAYE employer deduction calculations
+- Custom Inland Revenue language/format exemption workflows beyond statutory `English` / `Māori` defaults
+
+Not legal or tax advice - check the official source.
+
 ## Status and limitations
 
 - The 1.5B GRPO training runs are **not** executed in this repository's current

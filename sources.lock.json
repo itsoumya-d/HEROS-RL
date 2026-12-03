@@ -1,0 +1,29 @@
+{
+  "checked_on": "2026-12-03",
+  "sources": [
+    {
+      "id": "nz-privacy-ipp5",
+      "authority": "Office of the Privacy Commissioner (NZ)",
+      "source_url": "https://www.privacy.org.nz/privacy-principles/5/",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "id": "nz-privacy-ipp9",
+      "authority": "Office of the Privacy Commissioner (NZ)",
+      "source_url": "https://www.privacy.org.nz/privacy-principles/9/",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "id": "nz-privacy-ipp12",
+      "authority": "Office of the Privacy Commissioner (NZ)",
+      "source_url": "https://www.privacy.org.nz/privacy-principles/12/",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "id": "nz-ird-record-keeping",
+      "authority": "Inland Revenue (Te Tari Taake, NZ)",
+      "source_url": "https://www.ird.govt.nz/managing-my-tax/record-keeping",
+      "checked_on": "2026-12-03"
+    }
+  ]
+}
