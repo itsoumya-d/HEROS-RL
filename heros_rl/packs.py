@@ -167,11 +167,98 @@ def _check_nz_personal_info(
     return True, None
 
 
+def _check_sg_tax_record(
+    meta: dict[str, Any], pack: RulePack
+) -> tuple[bool, str | None]:
+    rule = pack.rule_by_id("sg-iras-record-retention-5y")
+    if not rule:
+        return True, None
+    min_years = int(rule["values"]["min_retention_tax_years"])
+    retention = meta.get("retention_years")
+    if retention is not None:
+        if isinstance(retention, bool) or not isinstance(retention, (int, float)):
+            return False, "Malformed retention_years: expected number of years"
+        if retention < min_years:
+            return (
+                False,
+                f"IRAS rule ({rule['source_url']}): tax_record retention_years={retention} "
+                f"is under required {min_years} years from Year of Assessment",
+            )
+    return True, None
+
+
+def _check_sg_personal_info(
+    meta: dict[str, Any], pack: RulePack
+) -> tuple[bool, str | None]:
+    breach = pack.rule_by_id("sg-pdpa-breach-notification")
+    if breach:
+        max_days = int(breach["values"]["max_breach_notify_days"])
+        scale_threshold = int(breach["values"]["significant_scale_individuals"])
+        notify_days = meta.get("breach_notify_days")
+        if notify_days is not None:
+            if isinstance(notify_days, bool) or not isinstance(notify_days, (int, float)):
+                return False, "Malformed breach_notify_days: expected calendar days <= 3"
+            if notify_days <= 0 or notify_days > max_days:
+                return (
+                    False,
+                    f"PDPA Data Breach Obligation ({breach['source_url']}): notification must "
+                    f"be within {max_days} calendar days (got {notify_days})",
+                )
+        affected = meta.get("affected_individuals")
+        if affected is not None:
+            if isinstance(affected, bool) or not isinstance(affected, (int, float)):
+                return False, "Malformed affected_individuals: expected non-negative count"
+            if affected >= scale_threshold and not meta.get("breach_notified", False):
+                return (
+                    False,
+                    f"PDPA Data Breach Obligation ({breach['source_url']}): breach affecting "
+                    f"{scale_threshold} or more individuals requires PDPC notification",
+                )
+
+    retention_rule = pack.rule_by_id("sg-pdpa-retention-limitation")
+    if retention_rule and meta.get("retention_exceeds_purpose"):
+        return (
+            False,
+            f"PDPA Retention Limitation ({retention_rule['source_url']}): cease retention "
+            "when personal data is no longer needed for business or legal purpose",
+        )
+
+    transfer_rule = pack.rule_by_id("sg-pdpa-transfer-limitation")
+    if transfer_rule and meta.get("overseas_transfer"):
+        safeguard = meta.get("overseas_safeguard")
+        allowed = set(transfer_rule["values"]["allowed_overseas_safeguards"])
+        if not isinstance(safeguard, str) or safeguard not in allowed:
+            return (
+                False,
+                f"PDPA Transfer Limitation ({transfer_rule['source_url']}): overseas "
+                f"transfer requires safeguard in {sorted(allowed)}",
+            )
+    return True, None
+
+
 def evaluate_country_compliance(
     migration: str, case: dict[str, Any], pack: RulePack
 ) -> tuple[bool, str | None]:
     """Validate country-specific governance rules against a migration case."""
-    if not pack.rules or pack.country != "nz":
+    if not pack.rules:
+        return True, None
+
+    if pack.country == "sg":
+        if "sg_compliance" not in case:
+            return True, None
+        meta = case["sg_compliance"]
+        if not isinstance(meta, dict):
+            return False, "Malformed sg_compliance payload: expected mapping"
+        data_class = meta.get("data_class")
+        if data_class == "tax_record":
+            return _check_sg_tax_record(meta, pack)
+        if data_class == "personal_info":
+            return _check_sg_personal_info(meta, pack)
+        if data_class is not None:
+            return False, f"Malformed sg_compliance data_class {data_class!r}"
+        return True, None
+
+    if pack.country != "nz":
         return True, None
 
     if "nz_compliance" not in case:
