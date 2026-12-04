@@ -181,6 +181,16 @@ To score pre-generated completions without a GPU:
 python scripts/score_completions.py --completions samples.jsonl
 ```
 
+### Deterministic benchmark (`eval/benchmark.py`)
+
+Measured on fixed `data/heros_migration_500.jsonl` (see [results/2026-12-04.md](results/2026-12-04.md)):
+
+| Suite | Samples | Pass@1 | cons@k | Mean reward | p50 / p95 (ms) | Throughput |
+|---|---:|---:|---:|---:|---:|---:|
+| `oracle_expand_contract` | 500 | 1.000 | 1.000 | 1.000 | 0.341 / 0.982 | 905 cases/s |
+| `naive_direct_ddl` | 500 | 0.400 | 0.400 | 0.700 | 0.215 / 0.546 | 1,387 cases/s |
+| `group_consensus_k4` | 2000 | 0.850 | 1.000 | 0.925 | 0.215 / 0.501 | 1,659 cases/s |
+
 ## Toy validation
 
 `scripts/toy_grpo.py` trains a 12-parameter contextual bandit with the same GRPO
@@ -239,9 +249,11 @@ Not legal or tax advice - check the official source.
 
 ```
 heros_rl/          GRPO math, rewards, forge bridge, dataset, evaluation
+eval/              Deterministic reward & eval benchmark on the 500-case dataset
+results/           Dated benchmark output snapshots
 scripts/           dataset generation, TRL/Unsloth training, eval, toy ablation
 data/              500-case JSONL + Hugging Face dataset card
-tests/             40 stdlib unit tests (torch tests skip without torch)
+tests/             Unit tests (torch tests skip without torch)
 experiments/       toy GRPO ablation results
 RESULTS.md         measured tests, toy ablation, GPU-run status
 ```
