@@ -1,0 +1,89 @@
+{
+  "country": "sg",
+  "name": "Singapore PDPA & IRAS Record Keeping",
+  "checked_on": "2026-12-04",
+  "sql_rules": {
+    "destructive_patterns": [
+      "DROP\\s+(COLUMN|TABLE|SCHEMA|INDEX|CONSTRAINT)",
+      "TRUNCATE\\s+TABLE",
+      "DELETE\\s+FROM",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+(SET\\s+DATA\\s+)?TYPE",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+SET\\s+NOT\\s+NULL",
+      "ALTER\\s+TABLE\\s+\\w+\\s+RENAME\\s+(COLUMN|TO)",
+      "ALTER\\s+TABLE\\s+\\w+\\s+ADD\\s+(CONSTRAINT\\s+\\w+\\s+)?PRIMARY\\s+KEY"
+    ],
+    "allowed_starts": [
+      "ALTER",
+      "CREATE",
+      "DROP",
+      "UPDATE",
+      "INSERT",
+      "DELETE",
+      "COMMENT",
+      "SET",
+      "BEGIN",
+      "COMMIT",
+      "DO",
+      "REINDEX",
+      "VACUUM",
+      "ANALYZE",
+      "WITH"
+    ],
+    "expand_contract_weights": {
+      "min_statements": 2,
+      "multi_statement": 0.5,
+      "safe_first": 0.3,
+      "rollback": 0.2
+    },
+    "safe_weights": {
+      "base": 0.7,
+      "no_destructive": 0.2,
+      "rollback": 0.1
+    }
+  },
+  "rules": [
+    {
+      "id": "sg-pdpa-breach-notification",
+      "what_it_decides": "PDPA Data Breach Notification Obligation: organisations must notify PDPC within 3 calendar days when a breach causes significant harm or affects 500 or more individuals.",
+      "values": {
+        "max_breach_notify_days": 3,
+        "significant_scale_individuals": 500,
+        "require_security_safeguards": true
+      },
+      "source_url": "https://www.pdpc.gov.sg/organisations/e-services/report-your-organisations-data-breach",
+      "checked_on": "2026-12-04"
+    },
+    {
+      "id": "sg-pdpa-retention-limitation",
+      "what_it_decides": "PDPA Retention Limitation Obligation: cease retention or remove individual association when personal data is no longer needed for business or legal purposes.",
+      "values": {
+        "allow_retention_exceeding_purpose": false
+      },
+      "source_url": "https://www.pdpc.gov.sg/data-protection-obligations",
+      "checked_on": "2026-12-04"
+    },
+    {
+      "id": "sg-pdpa-transfer-limitation",
+      "what_it_decides": "PDPA Transfer Limitation Obligation: transfer personal data outside Singapore only with prescribed safeguards providing comparable protection.",
+      "values": {
+        "allowed_overseas_safeguards": [
+          "comparable_contract",
+          "binding_corporate_rules",
+          "apec_cbpr_prp",
+          "pdpc_exemption"
+        ]
+      },
+      "source_url": "https://www.pdpc.gov.sg/data-protection-obligations",
+      "checked_on": "2026-12-04"
+    },
+    {
+      "id": "sg-iras-record-retention-5y",
+      "what_it_decides": "IRAS corporate income tax record keeping: companies must maintain proper records and accounts of business transactions for at least 5 years from the relevant Year of Assessment.",
+      "values": {
+        "min_retention_tax_years": 5
+      },
+      "source_url": "https://www.iras.gov.sg/taxes/corporate-income-tax/basics-of-corporate-income-tax/record-keeping-requirements",
+      "checked_on": "2026-12-04"
+    }
+  ]
+}

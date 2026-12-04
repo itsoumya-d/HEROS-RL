@@ -60,7 +60,7 @@ class CountryPackTests(unittest.TestCase):
             RewardFunction(country="unknown")
 
     def test_base_pack_matches_legacy_defaults(self):
-        self.assertEqual(list_countries(), ["base", "nz"])
+        self.assertTrue({"base", "nz"}.issubset(set(list_countries())))
         default_reward = RewardFunction()
         base_reward = RewardFunction(country="base")
         self.assertEqual(default_reward.country, "base")

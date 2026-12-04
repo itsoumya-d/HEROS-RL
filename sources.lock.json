@@ -24,6 +24,24 @@
       "authority": "Inland Revenue (Te Tari Taake, NZ)",
       "source_url": "https://www.ird.govt.nz/managing-my-tax/record-keeping",
       "checked_on": "2026-12-03"
+    },
+    {
+      "id": "sg-pdpc-data-breach",
+      "authority": "Personal Data Protection Commission (PDPC, SG)",
+      "source_url": "https://www.pdpc.gov.sg/organisations/e-services/report-your-organisations-data-breach",
+      "checked_on": "2026-12-04"
+    },
+    {
+      "id": "sg-pdpc-obligations",
+      "authority": "Personal Data Protection Commission (PDPC, SG)",
+      "source_url": "https://www.pdpc.gov.sg/data-protection-obligations",
+      "checked_on": "2026-12-04"
+    },
+    {
+      "id": "sg-iras-record-keeping",
+      "authority": "Inland Revenue Authority of Singapore (IRAS)",
+      "source_url": "https://www.iras.gov.sg/taxes/corporate-income-tax/basics-of-corporate-income-tax/record-keeping-requirements",
+      "checked_on": "2026-12-04"
     }
   ]
 }
