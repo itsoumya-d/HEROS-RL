@@ -236,43 +236,105 @@ def _check_sg_personal_info(
     return True, None
 
 
+def _check_gb_tax_record(
+    meta: dict[str, Any], pack: RulePack
+) -> tuple[bool, str | None]:
+    """Validate UK HMRC company and accounting record retention and notice rules."""
+    rule = pack.rule_by_id("gb-hmrc-company-records-6y")
+    if not rule:
+        return True, None
+    values = rule["values"]
+    min_years = int(values["min_retention_tax_years"])
+    retention = meta.get("retention_years")
+    if retention is not None:
+        if isinstance(retention, bool) or not isinstance(retention, (int, float)):
+            return False, "Malformed retention_years: expected number of financial years"
+        if retention < min_years:
+            return (
+                False,
+                f"HMRC rule ({rule['source_url']}): tax_record retention_years={retention} "
+                f"is under required {min_years} years from last financial year",
+            )
+
+    if meta.get("kept_away_from_registered_office") and values.get(
+        "require_companies_house_location_notice"
+    ):
+        if not meta.get("companies_house_notified", False):
+            return (
+                False,
+                f"HMRC/Companies House rule ({rule['source_url']}): keeping records away from "
+                "registered office requires notifying Companies House",
+            )
+    return True, None
+
+
+def _check_gb_personal_info(
+    meta: dict[str, Any], pack: RulePack
+) -> tuple[bool, str | None]:
+    """Validate UK GDPR breach notification, storage limitation, and transfer rules."""
+    breach = pack.rule_by_id("gb-ukgdpr-breach-notification-72h")
+    if breach:
+        notify_hours = meta.get("breach_notify_hours")
+        if notify_hours is not None:
+            if isinstance(notify_hours, bool) or not isinstance(notify_hours, (int, float)):
+                return False, "Malformed breach_notify_hours: expected hours <= 72"
+            max_hours = int(breach["values"]["max_breach_notify_hours"])
+            if notify_hours <= 0 or notify_hours > max_hours:
+                return (
+                    False,
+                    f"UK GDPR / ICO ({breach['source_url']}): breach reporting must be "
+                    f"within {max_hours} hours (got {notify_hours})",
+                )
+
+    storage = pack.rule_by_id("gb-ukgdpr-storage-limitation")
+    if storage and meta.get("retention_exceeds_purpose"):
+        if not meta.get("archiving_or_research_safeguarded", False):
+            return (
+                False,
+                f"UK GDPR Storage limitation ({storage['source_url']}): personal data must not "
+                "be kept longer than needed without Article 89(1) archiving/research safeguards",
+            )
+
+    transfer = pack.rule_by_id("gb-ukgdpr-international-transfers")
+    if transfer and meta.get("restricted_transfer"):
+        mechanism = meta.get("transfer_mechanism")
+        allowed = set(transfer["values"]["allowed_transfer_mechanisms"])
+        if not isinstance(mechanism, str) or mechanism not in allowed:
+            return (
+                False,
+                f"UK GDPR restricted transfer ({transfer['source_url']}): requires transfer "
+                f"mechanism in {sorted(allowed)}",
+            )
+    return True, None
+
+
+_COUNTRY_CHECKERS = {
+    "nz": ("nz_compliance", _check_nz_tax_record, _check_nz_personal_info),
+    "sg": ("sg_compliance", _check_sg_tax_record, _check_sg_personal_info),
+    "gb": ("gb_compliance", _check_gb_tax_record, _check_gb_personal_info),
+}
+
+
 def evaluate_country_compliance(
     migration: str, case: dict[str, Any], pack: RulePack
 ) -> tuple[bool, str | None]:
     """Validate country-specific governance rules against a migration case."""
-    if not pack.rules:
+    if not pack.rules or pack.country not in _COUNTRY_CHECKERS:
         return True, None
 
-    if pack.country == "sg":
-        if "sg_compliance" not in case:
-            return True, None
-        meta = case["sg_compliance"]
-        if not isinstance(meta, dict):
-            return False, "Malformed sg_compliance payload: expected mapping"
-        data_class = meta.get("data_class")
-        if data_class == "tax_record":
-            return _check_sg_tax_record(meta, pack)
-        if data_class == "personal_info":
-            return _check_sg_personal_info(meta, pack)
-        if data_class is not None:
-            return False, f"Malformed sg_compliance data_class {data_class!r}"
+    payload_key, check_tax, check_personal = _COUNTRY_CHECKERS[pack.country]
+    if payload_key not in case:
         return True, None
 
-    if pack.country != "nz":
-        return True, None
-
-    if "nz_compliance" not in case:
-        return True, None
-
-    meta = case["nz_compliance"]
+    meta = case[payload_key]
     if not isinstance(meta, dict):
-        return False, "Malformed nz_compliance payload: expected mapping"
+        return False, f"Malformed {payload_key} payload: expected mapping"
 
     data_class = meta.get("data_class")
     if data_class == "tax_record":
-        return _check_nz_tax_record(meta, pack)
+        return check_tax(meta, pack)
     if data_class == "personal_info":
-        return _check_nz_personal_info(meta, pack)
+        return check_personal(meta, pack)
     if data_class is not None:
-        return False, f"Malformed nz_compliance data_class {data_class!r}"
+        return False, f"Malformed {payload_key} data_class {data_class!r}"
     return True, None

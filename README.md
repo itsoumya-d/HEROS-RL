@@ -211,18 +211,20 @@ does not learn — the expected failure mode of a group baseline with no group.
 
 ## Country rules & compliance packs
 
-Rules as of 2026-12-04. Select the country pack explicitly (`RewardFunction(country="nz")` or `RewardFunction(country="sg")`; default is `"base"`). Unknown country codes fail loudly with `UnknownCountryPackError`.
+Rules as of 2026-12-05. Select the country pack explicitly (`RewardFunction(country="nz")`, `RewardFunction(country="sg")`, or `RewardFunction(country="gb")`; default is `"base"`). Unknown country codes fail loudly with `UnknownCountryPackError`.
 
 | Country | Pack path | Rules covered |
 |---|---|---|
 | `base` (default) | `packs/base/rules.json` | PostgreSQL expand-and-contract DDL audit & weights |
 | `nz` (New Zealand) | `packs/nz/rules.json` | Baseline SQL audit + Privacy Act 2020 (IPP 5, IPP 9, IPP 12) & IRD 7-year record retention / offshore approval |
 | `sg` (Singapore) | `packs/sg/rules.json` | Baseline SQL audit + PDPA Breach Notification (3 days / 500 individuals), Retention & Transfer Limitation, & IRAS 5-year record keeping |
+| `gb` (United Kingdom) | `packs/gb/rules.json` | Baseline SQL audit + HMRC 6-year limited company record retention / Companies House off-site notice & UK GDPR / ICO 72h breach reporting, Storage Limitation, and International Transfers |
 
 Official sources and fetch dates are pinned in `sources.lock.json`.
 
 Verify both baseline and country-pack tests with one command:
 - `python -m unittest discover -s tests -p "test_country_pack_sg.py" -v`: `1/8` passing before `packs/sg/rules.json` -> `8/8` passing after.
+- `python -m unittest discover -s tests -p "test_country_pack_gb.py" -v`: `1/8` passing before `packs/gb/rules.json` -> `8/8` passing after.
 
 ```bash
 python -m unittest discover -s tests -v
@@ -234,6 +236,7 @@ python -m unittest discover -s tests -v
 - New Zealand GST taxable supply invoicing breakdowns and PAYE employer deduction calculations
 - Custom Inland Revenue language/format exemption workflows beyond statutory `English` / `Māori` defaults
 - Singapore PDPA Do Not Call (DNC) registry screening, Consent/Access/Correction obligations, and ACRA Companies Act Section 199 specific winding-up exceptions
+- UK GDPR principles (a)–(d), (f) and special category data (Article 9) / DPIA triggers, HMRC late-return / long-life asset record extensions beyond the 6-year baseline, and PAYE/self-employed tax record schedules
 
 Not legal or tax advice - check the official source.
 
