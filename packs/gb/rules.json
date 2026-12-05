@@ -1,0 +1,90 @@
+{
+  "country": "gb",
+  "name": "United Kingdom HMRC Company Records & UK GDPR",
+  "checked_on": "2026-12-05",
+  "sql_rules": {
+    "destructive_patterns": [
+      "DROP\\s+(COLUMN|TABLE|SCHEMA|INDEX|CONSTRAINT)",
+      "TRUNCATE\\s+TABLE",
+      "DELETE\\s+FROM",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+(SET\\s+DATA\\s+)?TYPE",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+SET\\s+NOT\\s+NULL",
+      "ALTER\\s+TABLE\\s+\\w+\\s+RENAME\\s+(COLUMN|TO)",
+      "ALTER\\s+TABLE\\s+\\w+\\s+ADD\\s+(CONSTRAINT\\s+\\w+\\s+)?PRIMARY\\s+KEY"
+    ],
+    "allowed_starts": [
+      "ALTER",
+      "CREATE",
+      "DROP",
+      "UPDATE",
+      "INSERT",
+      "DELETE",
+      "COMMENT",
+      "SET",
+      "BEGIN",
+      "COMMIT",
+      "DO",
+      "REINDEX",
+      "VACUUM",
+      "ANALYZE",
+      "WITH"
+    ],
+    "expand_contract_weights": {
+      "min_statements": 2,
+      "multi_statement": 0.5,
+      "safe_first": 0.3,
+      "rollback": 0.2
+    },
+    "safe_weights": {
+      "base": 0.7,
+      "no_destructive": 0.2,
+      "rollback": 0.1
+    }
+  },
+  "rules": [
+    {
+      "id": "gb-hmrc-company-records-6y",
+      "what_it_decides": "Minimum retention period (6 years from end of the last company financial year) and Companies House notice when records are kept outside the registered office address.",
+      "values": {
+        "min_retention_tax_years": 6,
+        "require_companies_house_location_notice": true
+      },
+      "source_url": "https://www.gov.uk/running-a-limited-company/company-and-accounting-records",
+      "checked_on": "2026-12-05"
+    },
+    {
+      "id": "gb-ukgdpr-breach-notification-72h",
+      "what_it_decides": "UK GDPR / DPA 2018 reportable personal data breaches must be reported to the ICO within 72 hours.",
+      "values": {
+        "max_breach_notify_hours": 72,
+        "require_security_safeguards": true
+      },
+      "source_url": "https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/",
+      "checked_on": "2026-12-05"
+    },
+    {
+      "id": "gb-ukgdpr-storage-limitation",
+      "what_it_decides": "UK GDPR Article 5(1)(e) storage limitation: personal data must not be kept longer than necessary unless processed solely for public interest archiving, scientific or historical research, or statistical purposes with Article 89(1) safeguards.",
+      "values": {
+        "allow_retention_exceeding_purpose": false
+      },
+      "source_url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-protection-principles/a-guide-to-the-data-protection-principles/storage-limitation/",
+      "checked_on": "2026-12-05"
+    },
+    {
+      "id": "gb-ukgdpr-international-transfers",
+      "what_it_decides": "UK GDPR restricted transfers outside the UK must use UK adequacy regulations, appropriate safeguards (IDTA, Addendum, or UK BCRs), or an Article 49 derogation.",
+      "values": {
+        "allowed_transfer_mechanisms": [
+          "adequacy_regulations",
+          "idta",
+          "addendum",
+          "bcrs",
+          "art49_derogation"
+        ]
+      },
+      "source_url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/international-transfers/a-brief-guide-to-international-transfers/",
+      "checked_on": "2026-12-05"
+    }
+  ]
+}

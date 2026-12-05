@@ -1,5 +1,5 @@
 {
-  "checked_on": "2026-12-03",
+  "checked_on": "2026-12-05",
   "sources": [
     {
       "id": "nz-privacy-ipp5",
@@ -42,6 +42,30 @@
       "authority": "Inland Revenue Authority of Singapore (IRAS)",
       "source_url": "https://www.iras.gov.sg/taxes/corporate-income-tax/basics-of-corporate-income-tax/record-keeping-requirements",
       "checked_on": "2026-12-04"
+    },
+    {
+      "id": "gb-hmrc-company-records",
+      "authority": "HM Revenue & Customs / GOV.UK (UK)",
+      "source_url": "https://www.gov.uk/running-a-limited-company/company-and-accounting-records",
+      "checked_on": "2026-12-05"
+    },
+    {
+      "id": "gb-ico-breach-reporting",
+      "authority": "Information Commissioner's Office (ICO, UK)",
+      "source_url": "https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/",
+      "checked_on": "2026-12-05"
+    },
+    {
+      "id": "gb-ico-storage-limitation",
+      "authority": "Information Commissioner's Office (ICO, UK)",
+      "source_url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-protection-principles/a-guide-to-the-data-protection-principles/storage-limitation/",
+      "checked_on": "2026-12-05"
+    },
+    {
+      "id": "gb-ico-international-transfers",
+      "authority": "Information Commissioner's Office (ICO, UK)",
+      "source_url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/international-transfers/a-brief-guide-to-international-transfers/",
+      "checked_on": "2026-12-05"
     }
   ]
 }

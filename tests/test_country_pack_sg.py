@@ -64,7 +64,7 @@ class SingaporeCountryPackTests(unittest.TestCase):
         self.assertEqual(default_rf.country, "base")
 
     def test_sg_registered_and_default_expand_accuracy_unchanged(self):
-        self.assertEqual(list_countries(), ["base", "nz", "sg"])
+        self.assertTrue({"base", "nz", "sg"}.issubset(set(list_countries())))
         m, r = extract_sections(GOOD_EXPAND)
         self.assertAlmostEqual(static_accuracy(m, r, EXPAND_CASE, country="base"), 1.0)
 
