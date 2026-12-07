@@ -1,0 +1,96 @@
+{
+  "country": "de",
+  "name": "Germany AO Tax Bookkeeping, BDSG & EU GDPR",
+  "checked_on": "2026-12-07",
+  "sql_rules": {
+    "destructive_patterns": [
+      "DROP\\s+(COLUMN|TABLE|SCHEMA|INDEX|CONSTRAINT)",
+      "TRUNCATE\\s+TABLE",
+      "DELETE\\s+FROM",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+(SET\\s+DATA\\s+)?TYPE",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+SET\\s+NOT\\s+NULL",
+      "ALTER\\s+TABLE\\s+\\w+\\s+RENAME\\s+(COLUMN|TO)",
+      "ALTER\\s+TABLE\\s+\\w+\\s+ADD\\s+(CONSTRAINT\\s+\\w+\\s+)?PRIMARY\\s+KEY"
+    ],
+    "allowed_starts": [
+      "ALTER",
+      "CREATE",
+      "DROP",
+      "UPDATE",
+      "INSERT",
+      "DELETE",
+      "COMMENT",
+      "SET",
+      "BEGIN",
+      "COMMIT",
+      "DO",
+      "REINDEX",
+      "VACUUM",
+      "ANALYZE",
+      "WITH"
+    ],
+    "expand_contract_weights": {
+      "min_statements": 2,
+      "multi_statement": 0.5,
+      "safe_first": 0.3,
+      "rollback": 0.2
+    },
+    "safe_weights": {
+      "base": 0.7,
+      "no_destructive": 0.2,
+      "rollback": 0.1
+    }
+  },
+  "rules": [
+    {
+      "id": "de-ao-147-retention",
+      "what_it_decides": "German Fiscal Code (AO) § 147(3) minimum retention periods: 10 years for books/inventories/annual statements, 8 years for accounting vouchers (Buchungsbelege), and 6 years for other tax records.",
+      "values": {
+        "books_and_statements_years": 10,
+        "booking_vouchers_years": 8,
+        "other_tax_records_years": 6
+      },
+      "source_url": "https://www.gesetze-im-internet.de/ao_1977/__147.html",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "id": "de-ao-146-storage-location",
+      "what_it_decides": "AO § 146(2)/(2a)/(2b): electronic books may be stored in another EU Member State provided § 147(6) data access holds; third-country storage outside the EU requires competent tax-authority authorization.",
+      "values": {
+        "allowed_unapproved_regions": ["de", "eu"],
+        "require_tax_data_access": true,
+        "third_country_requires_tax_authority_approval": true
+      },
+      "source_url": "https://www.gesetze-im-internet.de/ao_1977/__146.html",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "id": "de-gdpr-art33-breach-72h",
+      "what_it_decides": "EU GDPR Article 33: reportable personal data breaches must be notified to the competent supervisory authority within 72 hours.",
+      "values": {
+        "max_breach_notify_hours": 72
+      },
+      "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679#d1e3438-1-1",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "id": "de-gdpr-art5-storage-limitation",
+      "what_it_decides": "EU GDPR Article 5(1)(e): personal data must not be kept longer than necessary unless subject to Article 89(1) archiving, research, or statistical safeguards.",
+      "values": {
+        "allow_retention_exceeding_purpose": false
+      },
+      "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679#d1e3438-1-1",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "id": "de-bdsg-38-dpo-threshold",
+      "what_it_decides": "BDSG § 38(1): controllers/processors must designate a Data Protection Officer when constantly employing at least 20 persons dealing with automated personal data processing or conducting an Art. 35 DPIA.",
+      "values": {
+        "min_automated_staff_for_mandatory_dpo": 20,
+        "require_dpo_on_art35_dpia": true
+      },
+      "source_url": "https://www.gesetze-im-internet.de/englisch_bdsg/englisch_bdsg.html#p0277",
+      "checked_on": "2026-12-07"
+    }
+  ]
+}

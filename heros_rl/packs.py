@@ -308,10 +308,106 @@ def _check_gb_personal_info(
     return True, None
 
 
+def _check_de_tax_record(
+    meta: dict[str, Any], pack: RulePack
+) -> tuple[bool, str | None]:
+    """Validate German Fiscal Code (AO) § 147 retention and § 146 storage location rules."""
+    ret_rule = pack.rule_by_id("de-ao-147-retention")
+    if ret_rule:
+        vals = ret_rule["values"]
+        cat_years = {
+            "books_statements": int(vals["books_and_statements_years"]),
+            "booking_vouchers": int(vals["booking_vouchers_years"]),
+            "other_tax": int(vals["other_tax_records_years"]),
+        }
+        category = str(meta.get("record_category", "books_statements"))
+        if category not in cat_years:
+            return False, f"Malformed record_category {category!r}; expected one of {sorted(cat_years)}"
+        retention = meta.get("retention_years")
+        if retention is not None:
+            if isinstance(retention, bool) or not isinstance(retention, (int, float)):
+                return False, "Malformed retention_years: expected numeric years"
+            min_years = cat_years[category]
+            if retention < min_years:
+                return (
+                    False,
+                    f"AO § 147(3) ({ret_rule['source_url']}): {category} retention_years={retention} "
+                    f"is under required {min_years} years",
+                )
+
+    loc_rule = pack.rule_by_id("de-ao-146-storage-location")
+    if loc_rule:
+        vals = loc_rule["values"]
+        region = meta.get("storage_region")
+        if region is not None:
+            norm_region = str(region).strip().lower()
+            allowed = set(vals["allowed_unapproved_regions"])
+            if not meta.get("tax_data_access_preserved", True):
+                return (
+                    False,
+                    f"AO § 146(2a) ({loc_rule['source_url']}): data access under AO § 147(6) must stay preserved",
+                )
+            if norm_region not in allowed and not meta.get("tax_authority_approved", False):
+                return (
+                    False,
+                    f"AO § 146(2b) ({loc_rule['source_url']}): storage_region={region!r} outside {sorted(allowed)} "
+                    "requires competent tax-authority approval",
+                )
+    return True, None
+
+
+def _check_de_personal_info(
+    meta: dict[str, Any], pack: RulePack
+) -> tuple[bool, str | None]:
+    """Validate EU GDPR Art. 5/33 and German BDSG § 38 DPO designation rules."""
+    breach = pack.rule_by_id("de-gdpr-art33-breach-72h")
+    if breach:
+        notify_hours = meta.get("breach_notify_hours")
+        if notify_hours is not None:
+            if isinstance(notify_hours, bool) or not isinstance(notify_hours, (int, float)):
+                return False, "Malformed breach_notify_hours: expected hours <= 72"
+            max_hours = int(breach["values"]["max_breach_notify_hours"])
+            if notify_hours <= 0 or notify_hours > max_hours:
+                return (
+                    False,
+                    f"EU GDPR Art. 33 ({breach['source_url']}): breach notification must be within "
+                    f"{max_hours} hours (got {notify_hours})",
+                )
+
+    storage = pack.rule_by_id("de-gdpr-art5-storage-limitation")
+    if storage and meta.get("retention_exceeds_purpose"):
+        if not meta.get("archiving_or_research_safeguarded", False):
+            return (
+                False,
+                f"EU GDPR Art. 5(1)(e) ({storage['source_url']}): personal data retention beyond purpose "
+                "requires Article 89(1) archiving/research safeguards",
+            )
+
+    dpo = pack.rule_by_id("de-bdsg-38-dpo-threshold")
+    if dpo:
+        vals = dpo["values"]
+        threshold = int(vals["min_automated_staff_for_mandatory_dpo"])
+        staff = meta.get("automated_processing_staff")
+        if staff is not None and (isinstance(staff, bool) or not isinstance(staff, (int, float))):
+            return False, "Malformed automated_processing_staff: expected integer count"
+        needs_dpo = bool(
+            (staff is not None and staff >= threshold)
+            or (vals.get("require_dpo_on_art35_dpia") and meta.get("dpia_required", False))
+        )
+        if needs_dpo and not meta.get("dpo_designated", False):
+            return (
+                False,
+                f"BDSG § 38(1) ({dpo['source_url']}): Data Protection Officer required at >= {threshold} "
+                "automated processing staff or Art. 35 DPIA",
+            )
+    return True, None
+
+
 _COUNTRY_CHECKERS = {
     "nz": ("nz_compliance", _check_nz_tax_record, _check_nz_personal_info),
     "sg": ("sg_compliance", _check_sg_tax_record, _check_sg_personal_info),
     "gb": ("gb_compliance", _check_gb_tax_record, _check_gb_personal_info),
+    "de": ("de_compliance", _check_de_tax_record, _check_de_personal_info),
 }
 
 
