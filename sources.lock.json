@@ -66,6 +66,30 @@
       "authority": "Information Commissioner's Office (ICO, UK)",
       "source_url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/international-transfers/a-brief-guide-to-international-transfers/",
       "checked_on": "2026-12-05"
+    },
+    {
+      "id": "de-ao-147-retention",
+      "authority": "Bundesministerium der Justiz / Gesetze im Internet (DE AO § 147)",
+      "source_url": "https://www.gesetze-im-internet.de/ao_1977/__147.html",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "id": "de-ao-146-storage-location",
+      "authority": "Bundesministerium der Justiz / Gesetze im Internet (DE AO § 146)",
+      "source_url": "https://www.gesetze-im-internet.de/ao_1977/__146.html",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "id": "de-bdsg-38-dpo",
+      "authority": "Bundesministerium der Justiz / Gesetze im Internet (DE BDSG § 38)",
+      "source_url": "https://www.gesetze-im-internet.de/englisch_bdsg/englisch_bdsg.html#p0277",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "id": "de-eu-gdpr-regulation",
+      "authority": "EUR-Lex (Regulation (EU) 2016/679 Art. 5 & 33)",
+      "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679#d1e3438-1-1",
+      "checked_on": "2026-12-07"
     }
   ]
 }

@@ -211,7 +211,7 @@ does not learn — the expected failure mode of a group baseline with no group.
 
 ## Country rules & compliance packs
 
-Rules as of 2026-12-05. Select the country pack explicitly (`RewardFunction(country="nz")`, `RewardFunction(country="sg")`, or `RewardFunction(country="gb")`; default is `"base"`). Unknown country codes fail loudly with `UnknownCountryPackError`.
+Rules as of 2026-12-07. Select the country pack explicitly (`RewardFunction(country="nz")`, `RewardFunction(country="sg")`, `RewardFunction(country="gb")`, or `RewardFunction(country="de")`; default is `"base"`). Unknown country codes fail loudly with `UnknownCountryPackError`.
 
 | Country | Pack path | Rules covered |
 |---|---|---|
@@ -219,12 +219,14 @@ Rules as of 2026-12-05. Select the country pack explicitly (`RewardFunction(coun
 | `nz` (New Zealand) | `packs/nz/rules.json` | Baseline SQL audit + Privacy Act 2020 (IPP 5, IPP 9, IPP 12) & IRD 7-year record retention / offshore approval |
 | `sg` (Singapore) | `packs/sg/rules.json` | Baseline SQL audit + PDPA Breach Notification (3 days / 500 individuals), Retention & Transfer Limitation, & IRAS 5-year record keeping |
 | `gb` (United Kingdom) | `packs/gb/rules.json` | Baseline SQL audit + HMRC 6-year limited company record retention / Companies House off-site notice & UK GDPR / ICO 72h breach reporting, Storage Limitation, and International Transfers |
+| `de` (Germany) | `packs/de/rules.json` | Baseline SQL audit + AO § 147 (10y/8y/6y retention), AO § 146 (EU vs third-country tax data storage), BDSG § 38 DPO threshold (20 staff / Art. 35 DPIA), & EU GDPR Art. 5 / 33 |
 
 Official sources and fetch dates are pinned in `sources.lock.json`.
 
 Verify both baseline and country-pack tests with one command:
 - `python -m unittest discover -s tests -p "test_country_pack_sg.py" -v`: `1/8` passing before `packs/sg/rules.json` -> `8/8` passing after.
 - `python -m unittest discover -s tests -p "test_country_pack_gb.py" -v`: `1/8` passing before `packs/gb/rules.json` -> `8/8` passing after.
+- `python -m unittest discover -s tests -p "test_country_pack_de.py" -v`: `1/6` passing before `packs/de/rules.json` -> `6/6` passing after (`< 0.01s`).
 
 ```bash
 python -m unittest discover -s tests -v
@@ -237,6 +239,7 @@ python -m unittest discover -s tests -v
 - Custom Inland Revenue language/format exemption workflows beyond statutory `English` / `Māori` defaults
 - Singapore PDPA Do Not Call (DNC) registry screening, Consent/Access/Correction obligations, and ACRA Companies Act Section 199 specific winding-up exceptions
 - UK GDPR principles (a)–(d), (f) and special category data (Article 9) / DPIA triggers, HMRC late-return / long-life asset record extensions beyond the 6-year baseline, and PAYE/self-employed tax record schedules
+- Germany: GoBD procedural documentation audits (BMF administrative circular), BSI IT-Grundschutz C5/SYS database hardening controls, and sectoral KWG/HGB overrides beyond baseline AO §§ 146–147 & BDSG § 38
 
 Not legal or tax advice - check the official source.
 
