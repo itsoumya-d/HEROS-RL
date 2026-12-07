@@ -403,11 +403,123 @@ def _check_de_personal_info(
     return True, None
 
 
+def _require_nonbool_number(meta: dict[str, Any], field: str, desc: str) -> float | None:
+    value = meta.get(field)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"Malformed {field}: expected {desc}")
+    return float(value)
+
+
+def _check_in_payment_localisation(
+    meta: dict[str, Any], pack: RulePack
+) -> tuple[bool, str | None]:
+    rbi = pack.rule_by_id("in-rbi-payment-data-localisation")
+    if not rbi or not meta.get("payment_system_data"):
+        return True, None
+    if rbi["values"].get("store_only_in_india") and meta.get("stored_outside_india"):
+        return (
+            False,
+            f"RBI Payment Data Localisation ({rbi['source_url']}): payment_system_data "
+            "must be stored only in India",
+        )
+    max_hours = int(rbi["values"]["max_offshore_processing_hours"])
+    try:
+        proc_hours = _require_nonbool_number(
+            meta, "offshore_processing_hours", f"hours <= {max_hours}"
+        )
+    except ValueError as exc:
+        return False, str(exc)
+    if proc_hours is not None and (proc_hours < 0 or proc_hours > max_hours):
+        return (
+            False,
+            f"RBI Payment Data Localisation ({rbi['source_url']}): offshore processing "
+            f"must delete foreign copy within {max_hours} hours (got {proc_hours})",
+        )
+    return True, None
+
+
+def _check_in_tax_record(
+    meta: dict[str, Any], pack: RulePack
+) -> tuple[bool, str | None]:
+    """Validate India Companies Act Sec 128(5) books retention and RBI localisation."""
+    rule = pack.rule_by_id("in-companies-act-books-8y")
+    if rule:
+        min_years = int(rule["values"]["min_retention_tax_years"])
+        try:
+            retention = _require_nonbool_number(
+                meta, "retention_years", "number of financial years"
+            )
+        except ValueError as exc:
+            return False, str(exc)
+        if retention is not None and retention < min_years:
+            return (
+                False,
+                f"Companies Act Sec 128(5) ({rule['source_url']}): tax_record "
+                f"retention_years={retention} is under required {min_years} financial years",
+            )
+    return _check_in_payment_localisation(meta, pack)
+
+
+def _check_in_personal_info(
+    meta: dict[str, Any], pack: RulePack
+) -> tuple[bool, str | None]:
+    """Validate India CERT-In, DPDP Act Sec 8(7), and RBI localisation rules."""
+    inc = pack.rule_by_id("in-certin-incident-reporting-6h")
+    if inc:
+        max_hours = int(inc["values"]["max_breach_notify_hours"])
+        try:
+            hours = _require_nonbool_number(meta, "breach_notify_hours", f"hours <= {max_hours}")
+        except ValueError as exc:
+            return False, str(exc)
+        if hours is not None and (hours <= 0 or hours > max_hours):
+            return (
+                False,
+                f"CERT-In Directions ({inc['source_url']}): cyber incident reporting must be "
+                f"within {max_hours} hours (got {hours})",
+            )
+
+    logs = pack.rule_by_id("in-certin-ict-log-retention-180d")
+    if logs:
+        min_days = int(logs["values"]["min_log_retention_days"])
+        try:
+            days = _require_nonbool_number(meta, "log_retention_days", "rolling retention days")
+        except ValueError as exc:
+            return False, str(exc)
+        if days is not None and days < min_days:
+            return (
+                False,
+                f"CERT-In Directions ({logs['source_url']}): log_retention_days={days} is under "
+                f"required {min_days} days",
+            )
+        if logs["values"].get("require_indian_jurisdiction_logs") and meta.get(
+            "logs_stored_outside_india"
+        ):
+            return (
+                False,
+                f"CERT-In Directions ({logs['source_url']}): ICT logs must be maintained within "
+                "Indian jurisdiction",
+            )
+
+    dpdp = pack.rule_by_id("in-dpdp-erasure-storage-limitation")
+    if dpdp and meta.get("retention_exceeds_purpose") and not meta.get(
+        "retention_mandated_by_law", False
+    ):
+        return (
+            False,
+            f"DPDP Act Sec 8(7) ({dpdp['source_url']}): erase personal data once purpose ends "
+            "or consent is withdrawn unless retention is mandated by law",
+        )
+    return _check_in_payment_localisation(meta, pack)
+
+
 _COUNTRY_CHECKERS = {
     "nz": ("nz_compliance", _check_nz_tax_record, _check_nz_personal_info),
     "sg": ("sg_compliance", _check_sg_tax_record, _check_sg_personal_info),
     "gb": ("gb_compliance", _check_gb_tax_record, _check_gb_personal_info),
     "de": ("de_compliance", _check_de_tax_record, _check_de_personal_info),
+    "in": ("in_compliance", _check_in_tax_record, _check_in_personal_info),
 }
 
 

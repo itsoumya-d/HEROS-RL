@@ -1,0 +1,68 @@
+{
+  "country": "in",
+  "name": "India DPDP, CERT-In, RBI & Companies Act",
+  "checked_on": "2026-12-07",
+  "sql_rules": {
+    "destructive_patterns": [
+      "DROP\\s+(COLUMN|TABLE|SCHEMA|INDEX|CONSTRAINT)",
+      "TRUNCATE\\s+TABLE",
+      "DELETE\\s+FROM",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+(SET\\s+DATA\\s+)?TYPE",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+SET\\s+NOT\\s+NULL",
+      "ALTER\\s+TABLE\\s+\\w+\\s+RENAME\\s+(COLUMN|TO)",
+      "ALTER\\s+TABLE\\s+\\w+\\s+ADD\\s+(CONSTRAINT\\s+\\w+\\s+)?PRIMARY\\s+KEY"
+    ],
+    "allowed_starts": [
+      "ALTER", "CREATE", "DROP", "UPDATE", "INSERT", "DELETE", "COMMENT",
+      "SET", "BEGIN", "COMMIT", "DO", "REINDEX", "VACUUM", "ANALYZE", "WITH"
+    ],
+    "expand_contract_weights": {
+      "min_statements": 2,
+      "multi_statement": 0.5,
+      "safe_first": 0.3,
+      "rollback": 0.2
+    },
+    "safe_weights": {
+      "base": 0.7,
+      "no_destructive": 0.2,
+      "rollback": 0.1
+    }
+  },
+  "rules": [
+    {
+      "id": "in-companies-act-books-8y",
+      "what_it_decides": "Companies Act, 2013 Section 128(5): books of account and relevant vouchers must be kept in good order for at least 8 preceding financial years.",
+      "values": {"min_retention_tax_years": 8},
+      "source_url": "https://e-book.icsi.edu/Actpagedisplay.aspx?PAGENAME=17511",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "id": "in-certin-incident-reporting-6h",
+      "what_it_decides": "CERT-In Directions (28.04.2022) under Section 70B: cyber incidents in Annexure I must be mandatorily reported to CERT-In within 6 hours of notice.",
+      "values": {"max_breach_notify_hours": 6},
+      "source_url": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "id": "in-certin-ict-log-retention-180d",
+      "what_it_decides": "CERT-In Directions (28.04.2022): ICT system logs must be maintained securely for a rolling period of 180 days within Indian jurisdiction.",
+      "values": {"min_log_retention_days": 180, "require_indian_jurisdiction_logs": true},
+      "source_url": "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "id": "in-dpdp-erasure-storage-limitation",
+      "what_it_decides": "DPDP Act, 2023 Section 8(7): erase personal data upon consent withdrawal or once specified purpose is no longer served unless legal retention applies.",
+      "values": {"allow_retention_exceeding_purpose": false},
+      "source_url": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "id": "in-rbi-payment-data-localisation",
+      "what_it_decides": "RBI Storage of Payment System Data FAQ: payment system data must be stored only in India, and foreign processing deleted within 24 hours / 1 business day.",
+      "values": {"store_only_in_india": true, "max_offshore_processing_hours": 24},
+      "source_url": "https://www.rbi.org.in/Scripts/FAQView.aspx?Id=130",
+      "checked_on": "2026-12-07"
+    }
+  ]
+}
