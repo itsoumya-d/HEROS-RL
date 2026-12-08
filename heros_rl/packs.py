@@ -4,10 +4,14 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import warnings
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 DEFAULT_COUNTRY = "base"
 _COUNTRY_RE = re.compile(r"^[a-z]{2,8}$")
@@ -546,3 +550,58 @@ def evaluate_country_compliance(
     if data_class is not None:
         return False, f"Malformed {payload_key} data_class {data_class!r}"
     return True, None
+
+
+def _resolve_timezone(tz_name: str | None = None) -> tuple[Any, str]:
+    chosen = tz_name or os.environ.get("HEROS_TIMEZONE") or os.environ.get("TZ")
+    if chosen:
+        try:
+            return ZoneInfo(chosen), chosen
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError(f"Unknown timezone {chosen!r}") from exc
+    local_now = datetime.now().astimezone()
+    tz = local_now.tzinfo or ZoneInfo("UTC")
+    return tz, local_now.tzname() or "local"
+
+
+def check_pack_freshness(
+    country: str,
+    checked_on: str,
+    tz_name: str | None = None,
+    watch_path: Path | None = None,
+) -> list[str]:
+    """Compare country pack checked_on against watch/latest.json and warn if stale."""
+    tz, label = _resolve_timezone(tz_name)
+    target = watch_path or (Path(__file__).resolve().parent.parent / "watch" / "latest.json")
+    if not target.is_file() or not checked_on:
+        return []
+    try:
+        sources = (json.loads(target.read_text(encoding="utf-8")).get("sources") or {})
+    except (OSError, json.JSONDecodeError):
+        return []
+
+    norm_country = country.strip().lower()
+    stale: list[str] = []
+    for url, entry in sources.items():
+        if not isinstance(entry, dict):
+            continue
+        if str(entry.get("country") or "").strip().lower() != norm_country:
+            continue
+        raw_changed = str(entry.get("changed_at") or "")
+        if not raw_changed:
+            continue
+        try:
+            dt = datetime.fromisoformat(raw_changed)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=ZoneInfo("UTC"))
+            changed_day = dt.astimezone(tz).date().isoformat()
+        except ValueError:
+            changed_day = raw_changed[:10]
+        if checked_on < changed_day:
+            msg = (
+                f"Source '{entry.get('id', url)}' for pack '{norm_country}' changed on {changed_day} ({label}), "
+                f"newer than rules checked_on={checked_on}. Review watch/{norm_country}/ before updating rules."
+            )
+            stale.append(msg)
+            warnings.warn(msg, UserWarning, stacklevel=2)
+    return stale
