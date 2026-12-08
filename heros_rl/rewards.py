@@ -8,6 +8,8 @@ static SQL safety audit with an optional forge risk analysis.
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
 import re
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -16,6 +18,7 @@ from .forge import ForgeClient, ForgeError, ForgeUnavailable
 from .packs import (
     DEFAULT_COUNTRY,
     RulePack,
+    check_pack_freshness,
     evaluate_country_compliance,
     load_pack,
 )
@@ -216,10 +219,19 @@ class RewardFunction:
         forge_client: ForgeClient | None = None,
         format_weight: float = 0.5,
         accuracy_weight: float = 0.5,
-        country: str = DEFAULT_COUNTRY,
+        country: str | None = None,
+        timezone: str | None = None,
+        watch_path: Path | None = None,
     ):
-        self.pack = load_pack(country)
+        chosen_country = country if country is not None else os.environ.get("HEROS_COUNTRY", DEFAULT_COUNTRY)
+        self.pack = load_pack(chosen_country)
         self.country = self.pack.country
+        self.stale_source_warnings = check_pack_freshness(
+            self.country,
+            self.pack.checked_on,
+            tz_name=timezone,
+            watch_path=watch_path,
+        )
         self.forge_client = forge_client or ForgeClient()
         self.format_weight = format_weight
         self.accuracy_weight = accuracy_weight

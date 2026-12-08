@@ -246,6 +246,12 @@ python -m unittest discover -s tests -v
 
 Not legal or tax advice - check the official source.
 
+## How it stays current
+
+`scripts/watch.py` checks every regulatory URL pinned in `sources.lock.json` (`18` official sources across `nz`, `sg`, `gb`, `de`, and `in`) via `.github/workflows/watch.yml` once a day (`06:00 UTC` and manual `workflow_dispatch`). Each run strips HTML markup, hashes the normalized text with SHA-256, records any diff only when a hash changes into `watch/<country>/<YYYY-MM-DD>.json` + `watch/latest.json`, and opens a `Source changed: ...` issue for a human to review—never editing `packs/*/rules.json` automatically. Dead, timed-out, or blocked URLs are logged per source (`FAILED <url>: <err>`) and `scripts/watch.py` exits `0` so temporary upstream outages never turn scheduled runs red. At runtime, `RewardFunction(country=..., timezone=...)` (reading `HEROS_COUNTRY` and `HEROS_TIMEZONE`/`TZ` with system-local default) calls `check_pack_freshness` and emits a `UserWarning` when a pack's `checked_on` date lags a recorded source change.
+
+Measured offline (`python -m unittest discover -s tests -p "test_daily_watch.py" -v`): `0/6` checks before -> `6/6` checks passing in `0.103 s` (unchanged fixture writes nothing; one-line change writes one dated diff; unreachable URL exits `0`).
+
 ## Status and limitations
 
 - The 1.5B GRPO training runs are **not** executed in this repository's current

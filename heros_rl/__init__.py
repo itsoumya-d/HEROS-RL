@@ -17,6 +17,7 @@ from .mining import (
 from .packs import (
     RulePack,
     UnknownCountryPackError,
+    check_pack_freshness,
     evaluate_country_compliance,
     list_countries,
     load_pack,
@@ -59,6 +60,7 @@ __all__ = [
     "SYSTEM_PROMPT",
     "UnknownCountryPackError",
     "build_prompt",
+    "check_pack_freshness",
     "evaluate_country_compliance",
     "extract_sections",
     "format_reward",
