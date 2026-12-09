@@ -30,6 +30,14 @@ from .pipeline import (
     PipelineSanitizer,
     ValidationReport,
 )
+from .pov_discovery import (
+    ControlResult,
+    DiscoveryBackendError,
+    PovEvaluationReport,
+    WorkloadSpec,
+    evaluate_pov_readiness,
+    measure_pov_coverage_benchmark,
+)
 from .rewards import (
     RewardBreakdown,
     RewardFunction,
@@ -39,13 +47,19 @@ from .rewards import (
 )
 
 __all__ = [
+    "ControlResult",
     "CorpusDocument",
+    "DiscoveryBackendError",
     "DomainResult",
     "DataSchemaContract",
     "EmbeddingClusterAnalyzer",
     "FieldSpec",
     "PipelineSanitizer",
+    "PovEvaluationReport",
     "ValidationReport",
+    "WorkloadSpec",
+    "evaluate_pov_readiness",
+    "measure_pov_coverage_benchmark",
     "GRPOLossResult",
     "HashedNgramClassifier",
     "IterationResult",
