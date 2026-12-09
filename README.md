@@ -263,6 +263,33 @@ Measured offline (`python -m unittest discover -s tests -p "test_daily_watch.py"
 - The dataset is synthetic and balanced for training, not a sample of production
   migrations.
 
+## Public-Sector Discovery & Proof-of-Value Readiness Gate
+
+`heros_rl/pov_discovery.py` adds `evaluate_pov_readiness(workload, country=..., catalog_probe=...)` to validate 8 deterministic governance, residency, RBAC, dynamic PII masking, SQL safety, and FinOps credit controls before expanding data platform workloads to production.
+
+Measured locally (`python -m unittest discover -s tests -p "test_pov_discovery.py" -v` and `measure_pov_coverage_benchmark()`): `0/8` -> `8/8` controls checked automatically per workload (`7` unit tests covering normal passes, empty/malformed rejections, `364`/`365`-day and budget boundary thresholds, external catalog probe timeout failures, and order-invariant SHA-256 evidence hashes).
+
+```python
+from heros_rl import WorkloadSpec, evaluate_pov_readiness
+
+spec = WorkloadSpec(
+    name="public-health-telemetry-pov",
+    sql_statements=("CREATE TABLE health_metrics (id BIGINT, region TEXT);",),
+    data_classification="restricted",
+    residency_region="ap-southeast-1",
+    rbac_roles=("PUBLIC_SECTOR_ANALYST",),
+    audit_retention_days=365,
+    pii_columns=("patient_token",),
+    masked_columns=("patient_token",),
+    monthly_credit_budget=500.0,
+    estimated_monthly_credits=350.0,
+)
+report = evaluate_pov_readiness(spec, country="sg")
+assert report.ready_for_production and report.controls_checked == 8
+```
+
+Limits: static rules do not connect to a live cloud warehouse session, and external catalog probes default to offline deterministic checks unless a callable `catalog_probe` is supplied.
+
 ## Repository layout
 
 ```
