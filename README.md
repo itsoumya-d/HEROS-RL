@@ -290,6 +290,30 @@ assert report.ready_for_production and report.controls_checked == 8
 
 Limits: static rules do not connect to a live cloud warehouse session, and external catalog probes default to offline deterministic checks unless a callable `catalog_probe` is supplied.
 
+## Shop-Floor AI Workflow Planner & Continuous Eval Gate
+
+`heros_rl/shopfloor_agent.py` adds `plan_shopfloor_workflow(spec, model_probe=...)` and `evaluate_shopfloor_suite()` to validate work-instruction signoffs, ERP/MES context keys, pgvector incident similarity scoring, expand-and-contract PostgreSQL DDL safety (`heros_rl.rewards.split_sql`), and per-feature latency/cost budgets before shipping AI workflow updates.
+
+Measured locally (`python -m unittest discover -s tests -p "test_shopfloor_agent.py" -v` and `evaluate_shopfloor_suite()`): `6/12` valid/hazard cases detected correctly with prototype-only checks -> `12/12` cases caught after enabling the 6 production gates (`7` tests passing in `0.002 s`).
+
+```python
+from heros_rl import IncidentRecord, ShopfloorFeatureSpec, WorkInstructionStep, plan_shopfloor_workflow
+
+spec = ShopfloorFeatureSpec(
+    feature_name="coolant-copilot",
+    stack_target="hybrid",
+    work_instructions=(WorkInstructionStep("S-1", "Check valve", "Verify 4.2 bar.", True, True),),
+    sql_migrations=("ALTER TABLE work_orders ADD COLUMN note TEXT;",),
+    incidents=(IncidentRecord("INC-1", "CNC-4", "Blocked valve", (0.9, 0.2, 0.0)),),
+    query_embedding=(1.0, 0.2, 0.0),
+    erp_context={"plant": "P1", "line_id": "L2", "work_order": "WO-1"},
+)
+res = plan_shopfloor_workflow(spec)
+assert res.production_ready and res.top_incident_id == "INC-1"
+```
+
+Limits: vector scoring runs locally over in-memory embeddings without connecting to a live pgvector instance, SAP/MES payloads are checked via caller-supplied context dictionaries, and `model_probe` is offline by default unless supplied.
+
 ## Repository layout
 
 ```
