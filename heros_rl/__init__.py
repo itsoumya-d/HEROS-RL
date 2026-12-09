@@ -45,6 +45,15 @@ from .rewards import (
     format_reward,
     split_sql,
 )
+from .shopfloor_agent import (
+    IncidentRecord,
+    ShopfloorBackendError,
+    ShopfloorEvalResult,
+    ShopfloorFeatureSpec,
+    WorkInstructionStep,
+    evaluate_shopfloor_suite,
+    plan_shopfloor_workflow,
+)
 
 __all__ = [
     "ControlResult",
@@ -54,12 +63,19 @@ __all__ = [
     "DataSchemaContract",
     "EmbeddingClusterAnalyzer",
     "FieldSpec",
+    "IncidentRecord",
     "PipelineSanitizer",
     "PovEvaluationReport",
+    "ShopfloorBackendError",
+    "ShopfloorEvalResult",
+    "ShopfloorFeatureSpec",
     "ValidationReport",
+    "WorkInstructionStep",
     "WorkloadSpec",
     "evaluate_pov_readiness",
+    "evaluate_shopfloor_suite",
     "measure_pov_coverage_benchmark",
+    "plan_shopfloor_workflow",
     "GRPOLossResult",
     "HashedNgramClassifier",
     "IterationResult",
