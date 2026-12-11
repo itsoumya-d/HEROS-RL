@@ -54,6 +54,16 @@ from .shopfloor_agent import (
     evaluate_shopfloor_suite,
     plan_shopfloor_workflow,
 )
+from .verify_repair import (
+    RepairResult,
+    RepairRound,
+    VerifyCheckResult,
+    VerifyResult,
+    load_rubric,
+    repair_migration_output,
+    run_verify_repair_eval,
+    verify_migration_output,
+)
 
 __all__ = [
     "ControlResult",
@@ -99,4 +109,12 @@ __all__ = [
     "list_countries",
     "load_pack",
     "split_sql",
+    "RepairResult",
+    "RepairRound",
+    "VerifyCheckResult",
+    "VerifyResult",
+    "load_rubric",
+    "repair_migration_output",
+    "run_verify_repair_eval",
+    "verify_migration_output",
 ]

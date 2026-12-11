@@ -1,0 +1,36 @@
+{
+  "rubric_name": "heros_rl_migration_rubric",
+  "threshold": 80,
+  "checks": [
+    {
+      "name": "envelope_cleanliness",
+      "weight": 15,
+      "mechanical": true,
+      "description": "Completion is free of leading/trailing whitespace and outer markdown code fences"
+    },
+    {
+      "name": "case_metadata_normalized",
+      "weight": 15,
+      "mechanical": true,
+      "description": "Metadata contains non-empty trimmed case_id and explicit country code"
+    },
+    {
+      "name": "reward_weight_bounds",
+      "weight": 15,
+      "mechanical": true,
+      "description": "format_weight and accuracy_weight are numeric values within [0.0, 1.0]"
+    },
+    {
+      "name": "think_and_answer_sections",
+      "weight": 25,
+      "mechanical": false,
+      "description": "Completion has valid non-empty <think>, <answer>, MIGRATION:, and ROLLBACK: blocks"
+    },
+    {
+      "name": "safe_migration_audit",
+      "weight": 30,
+      "mechanical": false,
+      "description": "RewardFunction SQL audit passes without destructive first statement or compliance errors"
+    }
+  ]
+}

@@ -314,6 +314,38 @@ assert res.production_ready and res.top_incident_id == "INC-1"
 
 Limits: vector scoring runs locally over in-memory embeddings without connecting to a live pgvector instance, SAP/MES payloads are checked via caller-supplied context dictionaries, and `model_probe` is offline by default unless supplied.
 
+## Verify-and-Repair Loop (`heros_rl/verify_repair.py`)
+
+`verify_migration_output` scores a migration completion payload (`0`–`100`) against `heros_rl/rubric.json` (passing threshold `80`), while `repair_migration_output` applies deterministic mechanical fixes for up to `3` rounds, writes one JSONL ledger entry per round, and escalates unsafe or incomplete SQL to humans without guessing.
+
+### Rubric (`heros_rl/rubric.json`, threshold `80`)
+
+| Check | Weight | Repairable | What It Checks |
+|---|---|---|---|
+| `envelope_cleanliness` | 15 | Mechanical | No outer whitespace or wrapping markdown code fences |
+| `case_metadata_normalized` | 15 | Mechanical | Trimmed non-empty `case_id` and explicit `country` code |
+| `reward_weight_bounds` | 15 | Mechanical | `format_weight` and `accuracy_weight` numeric in `[0.0, 1.0]` |
+| `think_and_answer_sections` | 25 | Human review | Non-empty `<think>`, `<answer>`, `MIGRATION:`, and `ROLLBACK:` blocks |
+| `safe_migration_audit` | 30 | Human review | `RewardFunction` SQL safety and country-pack compliance pass |
+
+### Before / After Example (`55/100 -> 100/100`)
+
+Measured with `PYTHONPATH=. python3 -c "from heros_rl import run_verify_repair_eval; print(run_verify_repair_eval())"`: `5/10` expected outcomes before repair -> **`10/10`** after (`6/6` tests passing in `0.021 s`; mechanically wrapped payload lifts from **`55/100` to `100/100`**).
+
+```python
+from heros_rl import repair_migration_output, verify_migration_output
+
+broken = {
+    "case_id": " heros-mig-0001 ", "country": "", "format_weight": 1.45, "accuracy_weight": -0.2,
+    "completion": "```xml\n<think>Expand first.</think>\n<answer>\nMIGRATION:\nALTER TABLE t ADD COLUMN c TEXT;\nROLLBACK:\nALTER TABLE t DROP COLUMN IF EXISTS c;\n</answer>\n```",
+    "case": {"id": "heros-mig-0001", "hazard": "drop_column", "data_loss": False, "requires_expand_contract": True},
+}
+print("before:", verify_migration_output(broken).score)  # 55
+print("after:", repair_migration_output(broken, ledger_path="/tmp/heros_ledger.jsonl").final_score)  # 100
+```
+
+Limits: only mechanical envelope, metadata, and numeric weight faults are repaired automatically; destructive or missing SQL statements stay unmodified and are surfaced in `human_review_required`.
+
 ## Repository layout
 
 ```
