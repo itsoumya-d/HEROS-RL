@@ -31,5 +31,8 @@ dev = ["pytest>=8"]
 [tool.setuptools]
 packages = ["heros_rl"]
 
+[tool.setuptools.package-data]
+heros_rl = ["rubric.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
