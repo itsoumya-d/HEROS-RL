@@ -1,5 +1,5 @@
 {
-  "checked_on": "2026-12-07",
+  "checked_on": "2026-12-12",
   "sources": [
     {
       "id": "nz-privacy-ipp5",
@@ -114,6 +114,30 @@
       "authority": "Reserve Bank of India (RBI)",
       "source_url": "https://www.rbi.org.in/Scripts/FAQView.aspx?Id=130",
       "checked_on": "2026-12-07"
+    },
+    {
+      "id": "nl-rvo-keeping-business-records",
+      "authority": "Netherlands Enterprise Agency (RVO / Business.gov.nl)",
+      "source_url": "https://business.gov.nl/regulations/keeping-business-records/",
+      "checked_on": "2026-12-12"
+    },
+    {
+      "id": "nl-rvo-protection-personal-data",
+      "authority": "Netherlands Enterprise Agency (RVO / Business.gov.nl)",
+      "source_url": "https://business.gov.nl/regulations/protection-personal-data/",
+      "checked_on": "2026-12-12"
+    },
+    {
+      "id": "nl-rvo-processing-register",
+      "authority": "Netherlands Enterprise Agency (RVO / Business.gov.nl)",
+      "source_url": "https://business.gov.nl/regulations/drawing-up-a-processing-register/",
+      "checked_on": "2026-12-12"
+    },
+    {
+      "id": "nl-rvo-dpia-requirements",
+      "authority": "Netherlands Enterprise Agency (RVO / Business.gov.nl)",
+      "source_url": "https://business.gov.nl/regulations/data-protection-impact-assesment-dpia/",
+      "checked_on": "2026-12-12"
     }
   ]
 }

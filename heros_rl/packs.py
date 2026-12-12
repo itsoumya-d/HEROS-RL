@@ -518,12 +518,150 @@ def _check_in_personal_info(
     return _check_in_payment_localisation(meta, pack)
 
 
+def _check_nl_tax_record(
+    meta: dict[str, Any], pack: RulePack
+) -> tuple[bool, str | None]:
+    """Validate Netherlands business records retention and digital accessibility."""
+    rule = pack.rule_by_id("nl-rvo-business-records-retention")
+    if not rule:
+        return True, None
+    vals = rule["values"]
+    url = rule["source_url"]
+    if vals.get("require_accessible_digital_records"):
+        if meta.get("only_printed_copy") or not meta.get("digital_files_accessible", True):
+            return (
+                False,
+                f"NL Business Records ({url}): digital files and programs must stay accessible "
+                "for inspection (printed-only copies do not comply)",
+            )
+    cat = str(meta.get("record_category") or "general").strip().lower()
+    required = (
+        int(vals["immovable_property_and_oss_years"])
+        if cat in {"immovable_property", "oss_union_scheme"}
+        else int(vals["min_retention_years"])
+    )
+    try:
+        retention = _require_nonbool_number(meta, "retention_years", "retention years")
+    except ValueError as exc:
+        return False, str(exc)
+    if retention is not None and retention < required:
+        return (
+            False,
+            f"NL Business Records ({url}): {cat} retention_years={retention} is under "
+            f"required {required} years",
+        )
+    return True, None
+
+
+def _check_nl_personal_info(
+    meta: dict[str, Any], pack: RulePack
+) -> tuple[bool, str | None]:
+    """Validate Netherlands GDPR/AVG breach reporting, transfers, processing register, and DPIA."""
+    breach = pack.rule_by_id("nl-avg-breach-72h-and-register")
+    if breach:
+        vals = breach["values"]
+        max_hours = int(vals["max_breach_notify_hours"])
+        try:
+            hours = _require_nonbool_number(meta, "breach_notify_hours", f"hours <= {max_hours}")
+        except ValueError as exc:
+            return False, str(exc)
+        if hours is not None:
+            if hours <= 0 or hours > max_hours:
+                return (
+                    False,
+                    f"NL GDPR/AVG ({breach['source_url']}): notify Dutch DPA within "
+                    f"{max_hours} hours (got {hours})",
+                )
+            if vals.get("require_internal_breach_register") and not meta.get(
+                "breach_registered_internally", True
+            ):
+                return (
+                    False,
+                    f"NL GDPR/AVG ({breach['source_url']}): all personal data breaches "
+                    "must be registered internally",
+                )
+
+    storage = pack.rule_by_id("nl-avg-storage-and-eea-transfer")
+    if storage:
+        vals = storage["values"]
+        url = storage["source_url"]
+        if not vals.get("allow_retention_exceeding_purpose", False) and meta.get(
+            "retention_exceeds_purpose"
+        ):
+            return (
+                False,
+                f"NL GDPR/AVG ({url}): personal data must not be kept longer than necessary",
+            )
+        region = meta.get("transfer_region")
+        if region is not None:
+            norm_region = str(region).strip().lower()
+            allowed = set(vals["allowed_unapproved_regions"])
+            if (
+                vals.get("non_eea_requires_adequacy_or_safeguard", True)
+                and norm_region not in allowed
+                and not meta.get("adequacy_or_safeguard", False)
+            ):
+                return (
+                    False,
+                    f"NL GDPR/AVG ({url}): transfer_region={region!r} outside {sorted(allowed)} "
+                    "requires EU adequacy or appropriate safeguard",
+                )
+
+    reg = pack.rule_by_id("nl-avg-processing-register")
+    if reg:
+        threshold = int(reg["values"]["staff_threshold_gt"])
+        try:
+            staff = _require_nonbool_number(meta, "staff_count", "staff count")
+        except ValueError as exc:
+            return False, str(exc)
+        needs_register = bool(
+            (staff is not None and staff > threshold)
+            or meta.get("regular_processing", False)
+            or meta.get("high_risk_processing", False)
+            or meta.get("special_or_criminal_data", False)
+        )
+        if needs_register and not meta.get("processing_register_kept", False):
+            return (
+                False,
+                f"NL Processing Register ({reg['source_url']}): register required for "
+                f">{threshold} staff or regular/high-risk/special personal data",
+            )
+
+    dpia = pack.rule_by_id("nl-avg-dpia-two-criteria")
+    if dpia:
+        vals = dpia["values"]
+        min_criteria = int(vals["min_dpia_criteria_count"])
+        try:
+            criteria = _require_nonbool_number(meta, "dpia_criteria_count", "DPIA criteria count")
+        except ValueError as exc:
+            return False, str(exc)
+        if criteria is not None and criteria >= min_criteria:
+            if not meta.get("dpia_completed", False):
+                return (
+                    False,
+                    f"NL DPIA ({dpia['source_url']}): DPIA required when >= {min_criteria} "
+                    f"criteria apply (got {int(criteria)})",
+                )
+            if (
+                vals.get("require_ap_consultation_on_unmitigated_high_risk", True)
+                and meta.get("unmitigated_high_risk", False)
+                and not meta.get("ap_consulted", False)
+            ):
+                return (
+                    False,
+                    f"NL DPIA ({dpia['source_url']}): consult Dutch DPA (AP) when DPIA "
+                    "shows unmitigated high risk",
+                )
+    return True, None
+
+
 _COUNTRY_CHECKERS = {
     "nz": ("nz_compliance", _check_nz_tax_record, _check_nz_personal_info),
     "sg": ("sg_compliance", _check_sg_tax_record, _check_sg_personal_info),
     "gb": ("gb_compliance", _check_gb_tax_record, _check_gb_personal_info),
     "de": ("de_compliance", _check_de_tax_record, _check_de_personal_info),
     "in": ("in_compliance", _check_in_tax_record, _check_in_personal_info),
+    "nl": ("nl_compliance", _check_nl_tax_record, _check_nl_personal_info),
 }
 
 
