@@ -211,7 +211,7 @@ does not learn — the expected failure mode of a group baseline with no group.
 
 ## Country rules & compliance packs
 
-Rules as of 2026-12-07. Select the country pack explicitly (`RewardFunction(country="nz")`, `RewardFunction(country="sg")`, `RewardFunction(country="gb")`, `RewardFunction(country="de")`, or `RewardFunction(country="in")`; default is `"base"`). Unknown country codes fail loudly with `UnknownCountryPackError`.
+Rules as of 2026-12-12. Select the country pack explicitly (`RewardFunction(country="nz")`, `RewardFunction(country="sg")`, `RewardFunction(country="gb")`, `RewardFunction(country="de")`, `RewardFunction(country="in")`, or `RewardFunction(country="nl")`; default is `"base"`). Unknown country codes fail loudly with `UnknownCountryPackError`.
 
 | Country | Pack path | Rules covered |
 |---|---|---|
@@ -221,6 +221,7 @@ Rules as of 2026-12-07. Select the country pack explicitly (`RewardFunction(coun
 | `gb` (United Kingdom) | `packs/gb/rules.json` | Baseline SQL audit + HMRC 6-year limited company record retention / Companies House off-site notice & UK GDPR / ICO 72h breach reporting, Storage Limitation, and International Transfers |
 | `de` (Germany) | `packs/de/rules.json` | Baseline SQL audit + AO § 147 (10y/8y/6y retention), AO § 146 (EU vs third-country tax data storage), BDSG § 38 DPO threshold (20 staff / Art. 35 DPIA), & EU GDPR Art. 5 / 33 |
 | `in` (India) | `packs/in/rules.json` | Baseline SQL audit + Companies Act Sec 128(5) 8-year books retention, CERT-In 6h reporting & 180-day Indian log retention, DPDP Act Sec 8(7) erasure, and RBI payment data localisation (India-only storage, 24h offshore deletion) |
+| `nl` (Netherlands) | `packs/nl/rules.json` | Baseline SQL audit + RVO 7-year / 10-year (immovable property & OSS) business record retention & digital accessibility, GDPR/AVG 72h AP breach notice & internal register, EEA transfer safeguards, processing register (>250 staff or regular/high-risk), and 2-criteria DPIA + AP prior consultation |
 
 Official sources and fetch dates are pinned in `sources.lock.json`.
 
@@ -229,6 +230,7 @@ Verify both baseline and country-pack tests with one command:
 - `python -m unittest discover -s tests -p "test_country_pack_gb.py" -v`: `1/8` passing before `packs/gb/rules.json` -> `8/8` passing after.
 - `python -m unittest discover -s tests -p "test_country_pack_de.py" -v`: `1/6` passing before `packs/de/rules.json` -> `6/6` passing after (`< 0.01s`).
 - `python -m unittest discover -s tests -p "test_country_pack_in.py" -v`: `1/8` passing before `packs/in/rules.json` -> `8/8` passing after.
+- `python -m unittest discover -s tests -p "test_country_pack_nl.py" -v`: `2/9` passing before `packs/nl/rules.json` -> `9/9` passing after.
 
 ```bash
 python -m unittest discover -s tests -v
@@ -243,12 +245,13 @@ python -m unittest discover -s tests -v
 - UK GDPR principles (a)–(d), (f) and special category data (Article 9) / DPIA triggers, HMRC late-return / long-life asset record extensions beyond the 6-year baseline, and PAYE/self-employed tax record schedules
 - Germany: GoBD procedural documentation audits (BMF administrative circular), BSI IT-Grundschutz C5/SYS database hardening controls, and sectoral KWG/HGB overrides beyond baseline AO §§ 146–147 & BDSG § 38
 - India DPDP Act 2023 Section 16 Central Government notified country blacklist restrictions, Section 9 children verifiable-consent age gates, and Income-tax Rule 6F professional books retention schedules
+- Netherlands: custom shorter-period retention arrangements with the Belastingdienst, sectoral Dutch Telecommunications Act (`Tw`) retention/cookie provisions, and Autoriteit Persoonsgegevens (AP) sector-specific DPIA mandatory list outside the 9 EU criteria
 
 Not legal or tax advice - check the official source.
 
 ## How it stays current
 
-`scripts/watch.py` checks every regulatory URL pinned in `sources.lock.json` (`18` official sources across `nz`, `sg`, `gb`, `de`, and `in`) via `.github/workflows/watch.yml` once a day (`06:00 UTC` and manual `workflow_dispatch`). Each run strips HTML markup, hashes the normalized text with SHA-256, records any diff only when a hash changes into `watch/<country>/<YYYY-MM-DD>.json` + `watch/latest.json`, and opens a `Source changed: ...` issue for a human to review—never editing `packs/*/rules.json` automatically. Dead, timed-out, or blocked URLs are logged per source (`FAILED <url>: <err>`) and `scripts/watch.py` exits `0` so temporary upstream outages never turn scheduled runs red. At runtime, `RewardFunction(country=..., timezone=...)` (reading `HEROS_COUNTRY` and `HEROS_TIMEZONE`/`TZ` with system-local default) calls `check_pack_freshness` and emits a `UserWarning` when a pack's `checked_on` date lags a recorded source change.
+`scripts/watch.py` checks every regulatory URL pinned in `sources.lock.json` (`23` official sources across `nz`, `sg`, `gb`, `de`, `in`, and `nl`) via `.github/workflows/watch.yml` once a day (`06:00 UTC` and manual `workflow_dispatch`). Each run strips HTML markup, hashes the normalized text with SHA-256, records any diff only when a hash changes into `watch/<country>/<YYYY-MM-DD>.json` + `watch/latest.json`, and opens a `Source changed: ...` issue for a human to review—never editing `packs/*/rules.json` automatically. Dead, timed-out, or blocked URLs are logged per source (`FAILED <url>: <err>`) and `scripts/watch.py` exits `0` so temporary upstream outages never turn scheduled runs red. At runtime, `RewardFunction(country=..., timezone=...)` (reading `HEROS_COUNTRY` and `HEROS_TIMEZONE`/`TZ` with system-local default) calls `check_pack_freshness` and emits a `UserWarning` when a pack's `checked_on` date lags a recorded source change.
 
 Measured offline (`python -m unittest discover -s tests -p "test_daily_watch.py" -v`): `0/6` checks before -> `6/6` checks passing in `0.103 s` (unchanged fixture writes nothing; one-line change writes one dated diff; unreachable URL exits `0`).
 

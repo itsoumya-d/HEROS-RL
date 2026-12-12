@@ -1,0 +1,97 @@
+{
+  "country": "nl",
+  "name": "Netherlands Business Records, GDPR/AVG & AP Compliance",
+  "checked_on": "2026-12-12",
+  "sql_rules": {
+    "destructive_patterns": [
+      "DROP\\s+(COLUMN|TABLE|SCHEMA|INDEX|CONSTRAINT)",
+      "TRUNCATE\\s+TABLE",
+      "DELETE\\s+FROM",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+(SET\\s+DATA\\s+)?TYPE",
+      "ALTER\\s+COLUMN\\s+\\w+\\s+SET\\s+NOT\\s+NULL",
+      "ALTER\\s+TABLE\\s+\\w+\\s+RENAME\\s+(COLUMN|TO)",
+      "ALTER\\s+TABLE\\s+\\w+\\s+ADD\\s+(CONSTRAINT\\s+\\w+\\s+)?PRIMARY\\s+KEY"
+    ],
+    "allowed_starts": [
+      "ALTER",
+      "CREATE",
+      "DROP",
+      "UPDATE",
+      "INSERT",
+      "DELETE",
+      "COMMENT",
+      "SET",
+      "BEGIN",
+      "COMMIT",
+      "DO",
+      "REINDEX",
+      "VACUUM",
+      "ANALYZE",
+      "WITH"
+    ],
+    "expand_contract_weights": {
+      "min_statements": 2,
+      "multi_statement": 0.5,
+      "safe_first": 0.3,
+      "rollback": 0.2
+    },
+    "safe_weights": {
+      "base": 0.7,
+      "no_destructive": 0.2,
+      "rollback": 0.1
+    }
+  },
+  "rules": [
+    {
+      "id": "nl-rvo-business-records-retention",
+      "what_it_decides": "Netherlands statutory business records retention: at least 7 years for basic business/tax records, at least 10 years for immovable property and VAT Union One Stop Shop (OSS) records, and digital records/software must remain accessible and working (printed-only copies do not comply).",
+      "values": {
+        "min_retention_years": 7,
+        "immovable_property_and_oss_years": 10,
+        "require_accessible_digital_records": true
+      },
+      "source_url": "https://business.gov.nl/regulations/keeping-business-records/",
+      "checked_on": "2026-12-12"
+    },
+    {
+      "id": "nl-avg-breach-72h-and-register",
+      "what_it_decides": "Netherlands GDPR/AVG breach reporting: notify the Dutch Data Protection Authority (Autoriteit Persoonsgegevens) within 72 hours and register and file all data breaches internally.",
+      "values": {
+        "max_breach_notify_hours": 72,
+        "require_internal_breach_register": true
+      },
+      "source_url": "https://business.gov.nl/regulations/protection-personal-data/",
+      "checked_on": "2026-12-12"
+    },
+    {
+      "id": "nl-avg-storage-and-eea-transfer",
+      "what_it_decides": "Netherlands GDPR/AVG storage limitation and international transfers: personal data cannot be kept longer than necessary, and transfers outside the EEA require either EU adequacy or appropriate safeguards.",
+      "values": {
+        "allow_retention_exceeding_purpose": false,
+        "allowed_unapproved_regions": ["nl", "eea"],
+        "non_eea_requires_adequacy_or_safeguard": true
+      },
+      "source_url": "https://business.gov.nl/regulations/protection-personal-data/",
+      "checked_on": "2026-12-12"
+    },
+    {
+      "id": "nl-avg-processing-register",
+      "what_it_decides": "Netherlands GDPR processing register: mandatory when employing more than 250 staff, or at smaller headcounts when regularly processing personal data, posing high risk, or processing special categories / criminal data.",
+      "values": {
+        "staff_threshold_gt": 250
+      },
+      "source_url": "https://business.gov.nl/regulations/drawing-up-a-processing-register/",
+      "checked_on": "2026-12-12"
+    },
+    {
+      "id": "nl-avg-dpia-two-criteria",
+      "what_it_decides": "Netherlands DPIA rule: perform a Data Protection Impact Assessment whenever 2 or more of the 9 European DPA criteria apply, and consult the Dutch DPA (Autoriteit Persoonsgegevens) before proceeding if unmitigated high risk remains.",
+      "values": {
+        "min_dpia_criteria_count": 2,
+        "require_ap_consultation_on_unmitigated_high_risk": true
+      },
+      "source_url": "https://business.gov.nl/regulations/data-protection-impact-assesment-dpia/",
+      "checked_on": "2026-12-12"
+    }
+  ]
+}
