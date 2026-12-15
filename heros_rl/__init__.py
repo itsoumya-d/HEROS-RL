@@ -2,6 +2,14 @@
 """HEROS-RL: critic-free GRPO for zero-downtime PostgreSQL migrations."""
 
 from .crawl_index import AppManifestRecord, ManifestStaticAnalyzer
+from .exploit_regression import (
+    ExploitVariantSpec,
+    RegressionFinding,
+    RegressionGateResult,
+    SecurityGateError,
+    audit_exploit_variants,
+    evaluate_exploit_regression_suite,
+)
 from .grpo import GRPOLossResult, group_relative_advantages, grpo_loss
 from .mining import (
     CorpusDocument,
@@ -71,6 +79,12 @@ __all__ = [
     "DiscoveryBackendError",
     "DomainResult",
     "DataSchemaContract",
+    "ExploitVariantSpec",
+    "RegressionFinding",
+    "RegressionGateResult",
+    "SecurityGateError",
+    "audit_exploit_variants",
+    "evaluate_exploit_regression_suite",
     "EmbeddingClusterAnalyzer",
     "FieldSpec",
     "IncidentRecord",
