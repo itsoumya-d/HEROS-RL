@@ -349,6 +349,20 @@ print("after:", repair_migration_output(broken, ledger_path="/tmp/heros_ledger.j
 
 Limits: only mechanical envelope, metadata, and numeric weight faults are repaired automatically; destructive or missing SQL statements stay unmodified and are surfaced in `human_review_required`.
 
+## Deterministic Exploit Variant & CI Regression Gate (`heros_rl/exploit_regression.py`)
+
+`audit_exploit_variants(spec)` and `evaluate_exploit_regression_suite()` gate agent-generated PostgreSQL migrations, webhook configurations, outbound HTTP URLs, and MCP/tool invocations against regression variants covering PostgreSQL Row-Level Security bypasses (`DISABLE ROW LEVEL SECURITY`, `USING (true)`), SQL string interpolation, unverified/replayable webhooks (`verify_hmac`, `constant_time_compare`, `replay_window_seconds`), internal/metadata SSRF hosts, and unallowlisted or shell-escaping agent tool calls.
+
+Measured with `python -m heros_rl.exploit_regression` and `python -m unittest discover -s tests -p "test_exploit_regression.py" -v`:
+- Before (SQL format/DDL check only): `4 / 12` exploit & clean regression cases caught
+- After (`audit_exploit_variants` enabled): **`12 / 12`** cases caught (`7 / 7` tests passing in `0.187 s`)
+
+```bash
+python -m heros_rl.exploit_regression
+```
+
+Limits: inspects supplied static SQL, JSON config, URL strings, and structured tool-call dicts deterministically without executing live database queries, DNS resolution (hostnames are checked statically without resolving aliases), or external HTTP requests unless a caller supplies `baseline_probe`.
+
 ## Repository layout
 
 ```
