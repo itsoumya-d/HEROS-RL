@@ -18,7 +18,9 @@
 python -m unittest discover -s tests -v
 ```
 
-**40 tests passed**, covering:
+Re-run on 2026-12-16 (Linux, Python 3.13, no PyTorch): **135 tests, 130
+passed, 5 skipped** (the PyTorch loss tests skip without torch). The original
+2026-10-31 run above had **40 tests passed**, covering:
 
 - group-relative advantages (known values, zero-mean, constant-group zero,
   empty input),
