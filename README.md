@@ -13,6 +13,11 @@ This repository contains the algorithm, the deterministic reward stack, a
 500-case dataset, evaluation harness, and TRL/Unsloth training entry points for
 `deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B`.
 
+**No trained model is included.** There are no training runs, learning curves
+or before/after LLM results in this repository yet. What exists and runs today
+is the GRPO math, the reward (environment) design, the synthetic dataset, and
+deterministic baselines that score hand-written completions with that reward.
+
 ## Research basis
 
 - DeepSeekMath — GRPO (arXiv:2402.03300)
@@ -27,7 +32,7 @@ This repository contains the algorithm, the deterministic reward stack, a
 |---|---|
 | Group-relative advantage `A_i = (r_i - mean(r)) / (std(r) + eps)` | Implemented, unit tested |
 | Clipped GRPO surrogate + k3 KL penalty | Implemented in PyTorch, unit tested |
-| Strict ` thinking/<answer>` format reward | Implemented |
+| Strict `<think>`/`<answer>` format reward | Implemented |
 | SQL safety audit (expand/contract and rollback) | Implemented, unit tested |
 | Optional forge-binary risk analysis | Implemented (`HEROS_FORGE_BIN`) |
 | 500-case deterministic dataset | Generated and committed |
@@ -72,12 +77,16 @@ python -m unittest discover -s tests -v
 
 Every completion is scored on two deterministic axes:
 
-1. **Format reward** — reasoning must be enclosed in ` thinking...</think>` and
+1. **Format reward** — reasoning must be enclosed in `<think>...</think>` and
    the executable plan in `<answer>...</answer>`. Both must be non-empty.
 2. **Accuracy reward** — the answer must contain `MIGRATION:` and `ROLLBACK:`
    sections. The SQL audit:
    - parses statements outside quotes and comments,
-   - rejects unknown statement starts,
+   - rejects unknown statement starts (in the migration and the rollback),
+   - requires both the migration and the rollback to name a table or column
+     that differs between the case's old and target schema, so filler such as
+     an unrelated `CREATE TABLE` with `SELECT 1;` as rollback scores 0
+     (a lexical check, not proof that the target schema is reached),
    - rejects `DROP`, `TRUNCATE`, `DELETE FROM`, type narrowing,
      `SET NOT NULL`, direct `RENAME`, and direct `PRIMARY KEY` additions as the
      first statement when the case requires expand-and-contract,
@@ -183,18 +192,26 @@ python scripts/score_completions.py --completions samples.jsonl
 
 ### Deterministic benchmark (`eval/benchmark.py`)
 
-Measured on fixed `data/heros_migration_500.jsonl` (see [results/2026-12-04.md](results/2026-12-04.md)):
+Measured on fixed `data/heros_migration_500.jsonl` (see [results/2026-12-16.md](results/2026-12-16.md)):
 
 | Suite | Samples | Pass@1 | cons@k | Mean reward | p50 / p95 (ms) | Throughput |
 |---|---:|---:|---:|---:|---:|---:|
-| `oracle_expand_contract` | 500 | 1.000 | 1.000 | 1.000 | 0.341 / 0.982 | 905 cases/s |
-| `naive_direct_ddl` | 500 | 0.400 | 0.400 | 0.700 | 0.215 / 0.546 | 1,387 cases/s |
-| `group_consensus_k4` | 2000 | 0.850 | 1.000 | 0.925 | 0.215 / 0.501 | 1,659 cases/s |
+| `oracle_expand_contract` | 500 | 0.900 | 0.900 | 0.990 | 0.381 / 0.499 | 858 cases/s |
+| `naive_direct_ddl` | 500 | 0.000 | 0.000 | 0.500 | 0.231 / 0.341 | 1,444 cases/s |
+| `group_consensus_k4` | 2000 | 0.675 | 0.900 | 0.868 | 0.243 / 0.323 | 1,723 cases/s |
+
+These suites score **hand-written** completions with the reward itself (a
+reference plan per hazard family, and a naive one-step answer), so they test
+the reward, not a model. The reference plans score 1.0 on every family except
+`widen_type` (0.9): the static audit treats the column `TYPE` change as
+destructive even though the dataset labels that family SAFE. The earlier
+[results/2026-12-04.md](results/2026-12-04.md) snapshot predates the schema
+grounding check and is kept for history.
 
 ## Toy validation
 
-`scripts/toy_grpo.py` trains a 12-parameter contextual bandit with the same GRPO
-update. This is an algorithmic check, not an LLM result. With 5 seeds and 300
+`scripts/toy_grpo.py` (requires PyTorch) trains a 12-parameter contextual
+bandit with the same GRPO update. This is an algorithmic check, not an LLM result. With 5 seeds and 300
 steps:
 
 | Group size G | Final safe-action accuracy | Final mean reward |
@@ -261,7 +278,9 @@ Measured offline (`python -m unittest discover -s tests -p "test_daily_watch.py"
   environment (no CUDA GPU). The scripts and reward stack are ready; the
   empirical 1.5B table will be filled only after GPU runs.
 - The static SQL audit is a deterministic proxy for a PostgreSQL sandbox. It
-  rejects dangerous first statements but does not prove semantic equivalence.
+  rejects dangerous first statements and answers that never touch the changed
+  tables or columns, but it does not prove semantic equivalence, that the plan
+  reaches the target schema, or that the rollback restores the old one.
 - The `forge` analysis is optional; without the binary the static audit is used.
 - The dataset is synthetic and balanced for training, not a sample of production
   migrations.
