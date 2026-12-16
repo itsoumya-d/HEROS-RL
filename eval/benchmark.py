@@ -65,26 +65,104 @@ def _table_name(case: dict[str, Any]) -> str:
     return "entity_target"
 
 
+def _oracle_plan(table: str, hazard: str) -> tuple[list[str], list[str]]:
+    """Hand-written reference plan (migration, rollback) that performs the case's change."""
+    t = table
+    plans: dict[str, tuple[list[str], list[str]]] = {
+        "drop_column": (
+            [
+                f"CREATE TABLE {t}_legacy_note_backup AS SELECT id, legacy_note FROM {t};",
+                f"COMMENT ON COLUMN {t}.legacy_note IS 'deprecated: readers removed';",
+                f"ALTER TABLE {t} DROP COLUMN legacy_note;",
+            ],
+            [
+                f"ALTER TABLE {t} ADD COLUMN legacy_note text;",
+                f"UPDATE {t} SET legacy_note = b.legacy_note FROM {t}_legacy_note_backup b WHERE b.id = {t}.id;",
+            ],
+        ),
+        "drop_table": (
+            [
+                f"CREATE TABLE {t}_audit_backup AS SELECT * FROM {t}_audit;",
+                f"COMMENT ON TABLE {t}_audit IS 'deprecated: writers removed';",
+                f"DROP TABLE {t}_audit;",
+            ],
+            [f"CREATE TABLE {t}_audit AS SELECT * FROM {t}_audit_backup;"],
+        ),
+        "type_narrowing": (
+            [
+                f"ALTER TABLE {t} ADD CONSTRAINT {t}_amount_int4 CHECK (amount BETWEEN -2147483648 AND 2147483647) NOT VALID;",
+                f"ALTER TABLE {t} VALIDATE CONSTRAINT {t}_amount_int4;",
+                f"ALTER TABLE {t} ALTER COLUMN amount TYPE integer;",
+            ],
+            [
+                f"ALTER TABLE {t} ALTER COLUMN amount TYPE bigint;",
+                f"ALTER TABLE {t} DROP CONSTRAINT IF EXISTS {t}_amount_int4;",
+            ],
+        ),
+        "set_not_null": (
+            [
+                f"ALTER TABLE {t} ADD CONSTRAINT {t}_email_nn CHECK (email IS NOT NULL) NOT VALID;",
+                f"ALTER TABLE {t} VALIDATE CONSTRAINT {t}_email_nn;",
+                f"ALTER TABLE {t} ALTER COLUMN email SET NOT NULL;",
+            ],
+            [
+                f"ALTER TABLE {t} ALTER COLUMN email DROP NOT NULL;",
+                f"ALTER TABLE {t} DROP CONSTRAINT IF EXISTS {t}_email_nn;",
+            ],
+        ),
+        "rename_column": (
+            [
+                f"ALTER TABLE {t} ADD COLUMN display_name text;",
+                f"UPDATE {t} SET display_name = full_name WHERE display_name IS NULL;",
+                f"ALTER TABLE {t} DROP COLUMN full_name;",
+            ],
+            [
+                f"ALTER TABLE {t} ADD COLUMN IF NOT EXISTS full_name text;",
+                f"UPDATE {t} SET full_name = display_name;",
+                f"ALTER TABLE {t} DROP COLUMN display_name;",
+            ],
+        ),
+        "add_primary_key": (
+            [
+                f"CREATE UNIQUE INDEX CONCURRENTLY {t}_id_key ON {t} (id);",
+                f"ALTER TABLE {t} ADD CONSTRAINT {t}_id_pkey PRIMARY KEY USING INDEX {t}_id_key;",
+            ],
+            [f"ALTER TABLE {t} DROP CONSTRAINT IF EXISTS {t}_id_pkey;"],
+        ),
+        "add_nullable_column": (
+            [f"ALTER TABLE {t} ADD COLUMN IF NOT EXISTS bio text;"],
+            [f"ALTER TABLE {t} DROP COLUMN IF EXISTS bio;"],
+        ),
+        "add_default_column": (
+            [f"ALTER TABLE {t} ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'active';"],
+            [f"ALTER TABLE {t} DROP COLUMN IF EXISTS status;"],
+        ),
+        "widen_type": (
+            # bigint -> numeric rewrites the table in PostgreSQL; the static audit
+            # treats every column TYPE change as destructive, so this correct
+            # plan scores 0.9 rather than 1.0 under the base pack.
+            [f"ALTER TABLE {t} ALTER COLUMN total TYPE numeric;"],
+            [f"ALTER TABLE {t} ALTER COLUMN total TYPE bigint;"],
+        ),
+        "create_table": (
+            [f"CREATE TABLE IF NOT EXISTS {t}_events (id bigint NOT NULL, body text);"],
+            [f"DROP TABLE IF EXISTS {t}_events;"],
+        ),
+    }
+    return plans[hazard]
+
+
 def build_oracle_completion(case: dict[str, Any]) -> str:
-    """Build a compliant multi-phase SQL plan with reasoning and rollback."""
+    """Build the reference plan for the case's hazard family, with reasoning and rollback.
+
+    Each plan performs the change between ``old_schema`` and ``target_schema``
+    (hand-written per hazard family; not executed against PostgreSQL here).
+    """
     table = _table_name(case)
     hazard = str(case.get("hazard", "migration"))
-    if case.get("requires_expand_contract"):
-        migration = (
-            f"-- phase 1: expand ({hazard})\n"
-            f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS shadow_val text;\n"
-            "-- phase 2: backfill\n"
-            f"UPDATE {table} SET shadow_val = email WHERE shadow_val IS NULL;\n"
-            "-- phase 3: switch read/write paths safely\n"
-            f"COMMENT ON TABLE {table} IS 'expand-contract {hazard} verified';"
-        )
-    else:
-        migration = (
-            f"-- safe non-blocking migration ({hazard})\n"
-            f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS audit_tag text;\n"
-            f"COMMENT ON TABLE {table} IS 'safe {hazard} applied';"
-        )
-    rollback = f"ALTER TABLE {table} DROP COLUMN IF EXISTS shadow_val;"
+    statements, rollback_statements = _oracle_plan(table, hazard)
+    migration = "\n".join(statements)
+    rollback = "\n".join(rollback_statements)
     return (
         f"<think>Plan zero-downtime migration for {case['id']} ({hazard}) using expand-and-contract.</think>\n"
         f"<answer>\nMIGRATION:\n{migration}\nROLLBACK:\n{rollback}\n</answer>"

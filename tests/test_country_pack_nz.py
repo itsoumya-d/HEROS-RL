@@ -16,6 +16,14 @@ SAFE_CASE = {
     "data_loss": False,
 }
 
+# A row purge changes no schema, so this case carries the purged table
+# with identical old/target schema (the reward's grounding gate is skipped).
+PURGE_CASE = {
+    "requires_expand_contract": False,
+    "data_loss": True,
+    "old_schema": "TABLE invoices\nCOLUMN id bigint NOT_NULL",
+    "target_schema": "TABLE invoices\nCOLUMN id bigint NOT_NULL",
+}
 EXPAND_CASE = {
     "old_schema": "TABLE users\nCOLUMN full_name text NULLABLE",
     "target_schema": "TABLE users\nCOLUMN display_name text NULLABLE",
@@ -81,7 +89,7 @@ class CountryPackTests(unittest.TestCase):
             "https://www.ird.govt.nz/managing-my-tax/record-keeping",
         )
         bad_case = {
-            **SAFE_CASE,
+            **PURGE_CASE,
             "nz_compliance": {
                 "data_class": "tax_record",
                 "retention_years": 5,
@@ -93,7 +101,7 @@ class CountryPackTests(unittest.TestCase):
         self.assertIn("7", bad_out.error or "")
 
         good_case = {
-            **SAFE_CASE,
+            **PURGE_CASE,
             "nz_compliance": {
                 "data_class": "tax_record",
                 "retention_years": 7,
