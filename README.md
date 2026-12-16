@@ -376,6 +376,12 @@ experiments/       toy GRPO ablation results
 RESULTS.md         measured tests, toy ablation, GPU-run status
 ```
 
+## Use it from an agent
+
+Install in Claude Code, Codex, or Cursor by copying [skills/heros-rl/SKILL.md](skills/heros-rl/SKILL.md) (plus fixtures under `skills/heros-rl/`) into your agent skills folder (`~/.agents/skills/heros-rl/`), running `python -m pip install -e .`, and confirming `python scripts/build_dataset.py --check`.
+First prompt to give: *"Follow `skills/heros-rl/SKILL.md` to verify the dataset, run the regression gate, score `skills/heros-rl/fixtures/completions.jsonl`, and stop before mutating any file."*
+Measured across the 6-step agent workflow (`python -m unittest discover -s tests -p "test_agent_skill.py" -v`): `0 / 6` unguided workflow steps -> **`6 / 6`** fixture tests passing end to end (`scripts/run_skill_repair.py` blocks unapproved `--write` calls until `--approve` is passed).
+
 ## License
 
 MIT. Copyright (c) 2024-2026 Soumya Debnath.
