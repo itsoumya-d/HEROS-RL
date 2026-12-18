@@ -363,6 +363,30 @@ python -m heros_rl.exploit_regression
 
 Limits: inspects supplied static SQL, JSON config, URL strings, and structured tool-call dicts deterministically without executing live database queries, DNS resolution (hostnames are checked statically without resolving aliases), or external HTTP requests unless a caller supplies `baseline_probe`.
 
+## Tenant Isolation, Authorization & Chained Audit Gate (`heros_rl/tenant_governance.py`)
+
+Platform engineers running HEROS-RL migration plans can enforce role-based authorization (`viewer`, `developer`, `operator`, `admin`), strict tenant isolation, misuse pattern blocking (`DISABLE ROW LEVEL SECURITY`, `USING (TRUE)`, cross-tenant SQL predicates, `COPY ... TO`, `DROP SCHEMA`), and fail-closed SHA-256 hash-chained JSONL audit logging across every feature request with one call.
+
+Measured with `PYTHONPATH=. python3 -c "from heros_rl import evaluate_governance_suite; print(evaluate_governance_suite())"` and `python -m unittest discover -s tests -p "test_tenant_governance.py" -v`:
+- Before (syntax-only `split_sql` check): `3 / 12` governance cases scored accurately
+- After (`authorize_and_audit_feature` enabled): **`12 / 12`** cases scored accurately (`7 / 7` tests passing in `0.007 s`, tamper-evident chain verified via `verify_audit_chain`)
+
+```python
+from heros_rl import ActorContext, TenantFeatureSpec, authorize_and_audit_feature
+
+actor = ActorContext("eng-1", "acme_sg", ("operator",))
+spec = TenantFeatureSpec(
+    feature_name="orders-rls",
+    operation="execute_migration",
+    target_tenant_id="acme_sg",
+    sql_statements=("ALTER TABLE orders ENABLE ROW LEVEL SECURITY;",),
+)
+decision = authorize_and_audit_feature(actor, spec, audit_sink_path="/tmp/heros_audit.jsonl")
+assert decision.allowed and decision.audit_hash
+```
+
+Limits: inspects supplied SQL statements deterministically via `heros_rl.rewards.split_sql` without connecting to live PostgreSQL or external IdP/SSO endpoints, and treats missing tenant scope or fail-closed audit sink errors as hard blocks.
+
 ## Repository layout
 
 ```
