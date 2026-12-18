@@ -72,6 +72,15 @@ from .verify_repair import (
     run_verify_repair_eval,
     verify_migration_output,
 )
+from .tenant_governance import (
+    ActorContext,
+    GovernanceDecision,
+    TenantFeatureSpec,
+    TenantGovernanceError,
+    authorize_and_audit_feature,
+    evaluate_governance_suite,
+    verify_audit_chain,
+)
 
 __all__ = [
     "ControlResult",
@@ -131,4 +140,11 @@ __all__ = [
     "repair_migration_output",
     "run_verify_repair_eval",
     "verify_migration_output",
+    "ActorContext",
+    "GovernanceDecision",
+    "TenantFeatureSpec",
+    "TenantGovernanceError",
+    "authorize_and_audit_feature",
+    "evaluate_governance_suite",
+    "verify_audit_chain",
 ]
