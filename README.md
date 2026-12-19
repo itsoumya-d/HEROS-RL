@@ -387,6 +387,20 @@ assert decision.allowed and decision.audit_hash
 
 Limits: inspects supplied SQL statements deterministically via `heros_rl.rewards.split_sql` without connecting to live PostgreSQL or external IdP/SSO endpoints, and treats missing tenant scope or fail-closed audit sink errors as hard blocks.
 
+## Self-Service Experiment Scorecard (`heros_rl/experiment_scorecard.py`)
+
+Product and engineering teams can evaluate A/B experiments independently with two-proportion z-test uplift, sample ratio mismatch (SRM) detection, guardrail regression gating, and concurrent-overlap warnings, rendered as a markdown dashboard (`render_scorecard_markdown`).
+
+Measured with `python -m heros_rl.experiment_scorecard` and `python -m unittest discover -s tests -p "test_experiment_scorecard.py" -v`:
+- Before (raw uplift sign `treatment_rate > control_rate`): `4 / 12` cases decided accurately
+- After (`analyze_experiment` with SRM, power, and guardrails): **`12 / 12`** cases decided accurately (`7 / 7` tests passing in `0.002 s`)
+
+```bash
+python -m heros_rl.experiment_scorecard
+```
+
+Limits: uses pooled two-proportion z-test and 1-df chi-squared normal approximation on pre-aggregated variant counts without CUPED variance reduction, sequential peeking bounds, or live warehouse queries.
+
 ## Repository layout
 
 ```

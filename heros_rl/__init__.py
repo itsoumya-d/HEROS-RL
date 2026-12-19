@@ -81,6 +81,17 @@ from .tenant_governance import (
     evaluate_governance_suite,
     verify_audit_chain,
 )
+from .experiment_scorecard import (
+    ExperimentDecision,
+    ExperimentError,
+    ExperimentSpec,
+    GuardrailMetric,
+    VariantStats,
+    analyze_experiment,
+    evaluate_experiment_suite,
+    load_experiments_from_json,
+    render_scorecard_markdown,
+)
 
 __all__ = [
     "ControlResult",
@@ -147,4 +158,13 @@ __all__ = [
     "authorize_and_audit_feature",
     "evaluate_governance_suite",
     "verify_audit_chain",
+    "ExperimentDecision",
+    "ExperimentError",
+    "ExperimentSpec",
+    "GuardrailMetric",
+    "VariantStats",
+    "analyze_experiment",
+    "evaluate_experiment_suite",
+    "load_experiments_from_json",
+    "render_scorecard_markdown",
 ]
