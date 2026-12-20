@@ -16,6 +16,14 @@ SAFE_CASE = {
     "data_loss": False,
 }
 
+# A row purge changes no schema, so this case carries the purged table
+# with identical old/target schema (the reward's grounding gate is skipped).
+PURGE_CASE = {
+    "requires_expand_contract": False,
+    "data_loss": True,
+    "old_schema": "TABLE invoices\nCOLUMN id bigint NOT_NULL",
+    "target_schema": "TABLE invoices\nCOLUMN id bigint NOT_NULL",
+}
 EXPAND_CASE = {
     "old_schema": "TABLE users\nCOLUMN full_name text NULLABLE",
     "target_schema": "TABLE users\nCOLUMN display_name text NULLABLE",
@@ -76,12 +84,12 @@ class SingaporeCountryPackTests(unittest.TestCase):
         self.assertEqual(rule["source_url"], IRAS_URL)
         self.assertEqual(rule["values"]["min_retention_tax_years"], 5)
 
-        too_short = {**SAFE_CASE, "sg_compliance": {"data_class": "tax_record", "retention_years": 4}}
+        too_short = {**PURGE_CASE, "sg_compliance": {"data_class": "tax_record", "retention_years": 4}}
         bad = rf(GOOD_TAX_PURGE, too_short)
         self.assertEqual(bad.accuracy, 0.0)
         self.assertIn("5", bad.error or "")
 
-        exact_5y = {**SAFE_CASE, "sg_compliance": {"data_class": "tax_record", "retention_years": 5}}
+        exact_5y = {**PURGE_CASE, "sg_compliance": {"data_class": "tax_record", "retention_years": 5}}
         ok = rf(GOOD_TAX_PURGE, exact_5y)
         self.assertGreater(ok.accuracy, 0.0)
         self.assertIsNone(ok.error)
