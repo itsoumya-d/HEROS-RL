@@ -92,6 +92,18 @@ from .experiment_scorecard import (
     load_experiments_from_json,
     render_scorecard_markdown,
 )
+from .targets import (
+    CAPABILITY_MATRIX,
+    InvalidRecordError,
+    MySQLTelemetryStore,
+    PostgresTelemetryStore,
+    StoreCapabilities,
+    TARGET_REGISTRY,
+    TelemetryDataStore,
+    UnsupportedCapabilityError,
+    get_store,
+    list_targets,
+)
 
 __all__ = [
     "ControlResult",
@@ -167,4 +179,14 @@ __all__ = [
     "evaluate_experiment_suite",
     "load_experiments_from_json",
     "render_scorecard_markdown",
+    "CAPABILITY_MATRIX",
+    "InvalidRecordError",
+    "MySQLTelemetryStore",
+    "PostgresTelemetryStore",
+    "StoreCapabilities",
+    "TARGET_REGISTRY",
+    "TelemetryDataStore",
+    "UnsupportedCapabilityError",
+    "get_store",
+    "list_targets",
 ]
