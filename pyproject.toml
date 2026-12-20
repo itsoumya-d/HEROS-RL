@@ -29,7 +29,7 @@ unsloth = [
 dev = ["pytest>=8"]
 
 [tool.setuptools]
-packages = ["heros_rl"]
+packages = ["heros_rl", "heros_rl.targets"]
 
 [tool.setuptools.package-data]
 heros_rl = ["rubric.json"]

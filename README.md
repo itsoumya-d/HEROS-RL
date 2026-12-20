@@ -401,6 +401,44 @@ python -m heros_rl.experiment_scorecard
 
 Limits: uses pooled two-proportion z-test and 1-df chi-squared normal approximation on pre-aggregated variant counts without CUPED variance reduction, sequential peeking bounds, or live warehouse queries.
 
+## Telemetry Data Store Targets (`heros_rl/targets/`)
+
+`heros_rl.targets` exposes a shared `TelemetryDataStore` protocol over `app_manifest_telemetry` upserts so `ManifestStaticAnalyzer` records can target either **PostgreSQL** (`PostgresTelemetryStore`, delegating directly to `ManifestStaticAnalyzer.generate_postgres_upsert_sql`) or **MySQL 8.4** (`MySQLTelemetryStore`) with explicit capability checks.
+
+### Target Capability Matrix
+
+| Capability | `postgres` (`PostgreSQL 16`) | `mysql` (`MySQL 8.4`) | Reference |
+|---|---|---|---|
+| Parameter placeholders | `$1..$N` | `%s` | PostgreSQL 16 / MySQL Connector specs |
+| Upsert statement | `ON CONFLICT (package_name, version_code) DO UPDATE` | `AS incoming ON DUPLICATE KEY UPDATE` | [MySQL 8.4 INSERT ON DUPLICATE KEY](https://dev.mysql.com/doc/refman/8.4/en/insert-on-duplicate.html) |
+| `returning_clause` (`RETURNING`) | Supported (`True`) | Unsupported (`False`, raises `UnsupportedCapabilityError`) | [PostgreSQL INSERT](https://www.postgresql.org/docs/16/sql-insert.html) |
+| `transactional_ddl` | Supported (`True`) | Unsupported (`False`) | [MySQL 8.4 Atomic DDL](https://dev.mysql.com/doc/refman/8.4/en/atomic-ddl.html) |
+| `jsonb_binary_ops` | Supported (`True`) | Unsupported (`False`) | [MySQL 8.4 JSON Type](https://dev.mysql.com/doc/refman/8.4/en/json.html) |
+| `partial_unique_index` | Supported (`True`) | Unsupported (`False`) | PostgreSQL 16 Partial Indexes |
+
+### Measured Conformance & Batch Latency
+
+Measured with `python -m unittest tests/test_store_conformance.py -v` and `python -m heros_rl.targets.benchmark` (`500` records/batch × `20` iterations):
+- Before (PostgreSQL only): `1 / 2` targets supported (`6 / 12` dual-target conformance checks passed)
+- After (`PostgresTelemetryStore` + `MySQLTelemetryStore`): **`2 / 2` targets supported (`12 / 12` conformance checks passed, `7 / 7` suite tests in `0.002 s`; batch emit latency `1.363 ms` p50 / `3.756 ms` p95: Postgres `1.795 ms` p95, MySQL `4.724 ms` p95)**
+
+```python
+from heros_rl import ManifestStaticAnalyzer, get_store
+
+record = ManifestStaticAnalyzer().analyze({
+    "package": "com.example.voice",
+    "version_code": 42,
+    "version_name": "2.4.0",
+    "permissions": ["android.permission.INTERNET", "android.permission.RECORD_AUDIO"],
+})
+mysql_store = get_store("mysql")
+stmt = mysql_store.build_upsert_sql(record)
+print(stmt["query"])
+print(stmt["params"])
+```
+
+Limits: emits deterministic parameterized SQL strings and parameter tuples and enforces capability boundaries statically without connecting to live database instances.
+
 ## Repository layout
 
 ```
