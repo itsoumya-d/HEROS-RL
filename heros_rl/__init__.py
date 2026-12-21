@@ -104,6 +104,14 @@ from .targets import (
     get_store,
     list_targets,
 )
+from .rag_guardrail_eval import (
+    AgenticRagSpec,
+    RagFinding,
+    RagGateResult,
+    RagGuardrailError,
+    audit_agentic_rag,
+    evaluate_rag_guardrail_suite,
+)
 
 __all__ = [
     "ControlResult",
@@ -189,4 +197,10 @@ __all__ = [
     "UnsupportedCapabilityError",
     "get_store",
     "list_targets",
+    "AgenticRagSpec",
+    "RagFinding",
+    "RagGateResult",
+    "RagGuardrailError",
+    "audit_agentic_rag",
+    "evaluate_rag_guardrail_suite",
 ]
