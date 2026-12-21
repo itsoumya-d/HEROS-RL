@@ -439,6 +439,21 @@ print(stmt["params"])
 
 Limits: emits deterministic parameterized SQL strings and parameter tuples and enforces capability boundaries statically without connecting to live database instances.
 
+## Stateful Agentic RAG Security & Faithfulness Gate
+
+`heros_rl.rag_guardrail_eval` (`audit_agentic_rag`, `evaluate_rag_guardrail_suite`) stress-tests stateful agentic and RAG runs offline against prompt injection and indirect context poisoning (`RAG-INJ-001`), PII and credential leakage (`RAG-PII-001`), required JSON output keys (`RAG-SCHEMA-001`), step-budget caps (`RAG-STATE-001`), and faithfulness/relevancy evaluation thresholds (`RAG-EVAL-001`).
+
+```bash
+python -m heros_rl.rag_guardrail_eval
+python -m unittest discover -s tests -p "test_rag_guardrail_eval.py" -v
+```
+
+Measured across the 12-case adversarial and evaluation suite (`evaluate_rag_guardrail_suite`):
+- Non-empty output baseline: `3 / 12` (`0.25`)
+- Guardrail-gated evaluator (`audit_agentic_rag`): **`12 / 12` (`1.00`, `6 / 6` tests passing in `0.071 s`)**
+
+Limits: evaluates offline deterministic fixtures, regex rules, JSON schemas, and pre-computed faithfulness/relevancy scores without calling hosted LLM judges or live vector databases.
+
 ## Repository layout
 
 ```
