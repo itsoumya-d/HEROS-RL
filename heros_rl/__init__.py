@@ -112,6 +112,18 @@ from .rag_guardrail_eval import (
     audit_agentic_rag,
     evaluate_rag_guardrail_suite,
 )
+from .prompt_policy_router import (
+    ObservabilitySpan,
+    PromptPolicyError,
+    PromptTemplate,
+    RoutingPolicy,
+    SessionState,
+    TurnResult,
+    execute_governed_turn,
+    filter_content,
+    render_prompt,
+    select_model,
+)
 
 __all__ = [
     "ControlResult",
@@ -203,4 +215,14 @@ __all__ = [
     "RagGuardrailError",
     "audit_agentic_rag",
     "evaluate_rag_guardrail_suite",
+    "ObservabilitySpan",
+    "PromptPolicyError",
+    "PromptTemplate",
+    "RoutingPolicy",
+    "SessionState",
+    "TurnResult",
+    "execute_governed_turn",
+    "filter_content",
+    "render_prompt",
+    "select_model",
 ]

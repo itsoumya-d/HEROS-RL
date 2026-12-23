@@ -454,6 +454,14 @@ Measured across the 12-case adversarial and evaluation suite (`evaluate_rag_guar
 
 Limits: evaluates offline deterministic fixtures, regex rules, JSON schemas, and pre-computed faithfulness/relevancy scores without calling hosted LLM judges or live vector databases.
 
+## Reusable Prompt, Routing & Policy Runtime (`prompt_policy_router`)
+
+`heros_rl.prompt_policy_router` (`PromptTemplate`, `RoutingPolicy`, `SessionState`, `execute_governed_turn`, `render_prompt`, `select_model`, `filter_content`) provides versioned prompt rendering, deterministic risk-tier/token model routing, regex input/output content filtering, structured JSON output and tool-allowlist enforcement, bounded session turns, and immutable `ObservabilitySpan` emission with zero external dependencies.
+
+Run tests: `python -m unittest tests/test_prompt_policy_router.py -v` (`6 / 6` tests passing, covering normal routing/span, empty input rejection, malformed JSON + disallowed tool blocking, token-escalation/turn-limit boundaries, backend timeout errors, and pre-invocation content filtering).
+
+Limits: evaluates injected callables and regex patterns offline without live provider SDK calls or distributed session persistence.
+
 ## Repository layout
 
 ```
