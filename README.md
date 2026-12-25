@@ -462,6 +462,12 @@ Run tests: `python -m unittest tests/test_prompt_policy_router.py -v` (`6 / 6` t
 
 Limits: evaluates injected callables and regex patterns offline without live provider SDK calls or distributed session persistence.
 
+## Combined with `intercoll-repayment-ops`
+
+`integrations/intercoll-repayment-ops/adapter.py` joins HEROS-RL migration reward scoring with `intercoll-repayment-ops` public `/health`, `/api/accounts`, and `/api/freshness` state (or snapshot JSON) to block destructive DDL on protected accounts or stale rule packs without copying code between repos.
+Run end to end on the 6-row fixture (`rows_in = rows_out + rows_rejected` -> `6 = 2 + 4`): `python3 integrations/intercoll-repayment-ops/adapter.py --fixtures integrations/intercoll-repayment-ops/fixtures/batch.json --snapshot integrations/intercoll-repayment-ops/fixtures/repayment_snapshot.json` (or pass `--base-url http://127.0.0.1:5000` for a live API).
+Integration tests: `python -m unittest tests/test_intercoll_repayment_ops_integration.py -v` (`8 / 8` passing; limits: read-only pre-flight gate, does not execute DDL or mutate repayment-ops state).
+
 ## Repository layout
 
 ```
