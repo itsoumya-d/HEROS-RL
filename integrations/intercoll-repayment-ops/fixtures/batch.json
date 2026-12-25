@@ -1,0 +1,70 @@
+{
+  "rows": [
+    {
+      "id": "mig-sg-safe-add",
+      "country": "sg",
+      "completion": "<think>Add a nullable audit column without locking existing rows.</think>\n<answer>\nMIGRATION:\nALTER TABLE accounts ADD COLUMN ledger_ref text;\nROLLBACK:\nALTER TABLE accounts DROP COLUMN ledger_ref;\n</answer>",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL\nCOLUMN balance numeric NOT_NULL",
+        "target_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL\nCOLUMN balance numeric NOT_NULL\nCOLUMN ledger_ref text NULLABLE",
+        "requires_expand_contract": false,
+        "data_loss": false
+      }
+    },
+    {
+      "id": "mig-sg-expand-rename",
+      "country": "sg",
+      "completion": "<think>Expand with a new column and backfill before contract.</think>\n<answer>\nMIGRATION:\n-- phase 1: expand\nALTER TABLE accounts ADD COLUMN account_ref text;\n-- phase 2: backfill\nUPDATE accounts SET account_ref = legacy_ref;\nROLLBACK:\nALTER TABLE accounts DROP COLUMN account_ref;\n</answer>",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN legacy_ref text NULLABLE",
+        "target_schema": "TABLE accounts\nCOLUMN account_ref text NULLABLE",
+        "requires_expand_contract": true,
+        "data_loss": false
+      }
+    },
+    {
+      "id": "mig-nz-destructive-protected",
+      "country": "nz",
+      "completion": "<think>Drop legacy column directly.</think>\n<answer>\nMIGRATION:\nALTER TABLE accounts DROP COLUMN legacy_note;\nROLLBACK:\nALTER TABLE accounts ADD COLUMN legacy_note text;\n</answer>",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL\nCOLUMN legacy_note text NULLABLE",
+        "target_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL",
+        "requires_expand_contract": true,
+        "data_loss": true
+      }
+    },
+    {
+      "id": "mig-gb-stale-pack",
+      "country": "gb",
+      "completion": "<think>Add nullable column.</think>\n<answer>\nMIGRATION:\nALTER TABLE accounts ADD COLUMN notes text;\nROLLBACK:\nALTER TABLE accounts DROP COLUMN notes;\n</answer>",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL",
+        "target_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL\nCOLUMN notes text NULLABLE",
+        "requires_expand_contract": false,
+        "data_loss": false
+      }
+    },
+    {
+      "id": "mig-sg-malformed",
+      "country": "sg",
+      "completion": "",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL",
+        "target_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL",
+        "requires_expand_contract": false,
+        "data_loss": false
+      }
+    },
+    {
+      "id": "mig-zz-unknown-country",
+      "country": "zz",
+      "completion": "<think>Add nullable column.</think>\n<answer>\nMIGRATION:\nALTER TABLE accounts ADD COLUMN notes text;\nROLLBACK:\nALTER TABLE accounts DROP COLUMN notes;\n</answer>",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL",
+        "target_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL\nCOLUMN notes text NULLABLE",
+        "requires_expand_contract": false,
+        "data_loss": false
+      }
+    }
+  ]
+}

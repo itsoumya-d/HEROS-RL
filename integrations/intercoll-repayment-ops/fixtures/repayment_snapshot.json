@@ -1,0 +1,44 @@
+{
+  "health": {
+    "status": "ok"
+  },
+  "freshness": {
+    "by_country": {
+      "sg": {
+        "isStale": false,
+        "warnings": []
+      },
+      "nz": {
+        "isStale": false,
+        "warnings": []
+      },
+      "gb": {
+        "isStale": true,
+        "warnings": ["source watch reports newer rule date than checked_on"]
+      }
+    }
+  },
+  "accounts": {
+    "sg": [
+      {
+        "id": "SG-1042",
+        "hardship": "None",
+        "balance": 4820.0
+      }
+    ],
+    "nz": [
+      {
+        "id": "DM-3311",
+        "hardship": "BreathingSpace",
+        "balance": 2380.0
+      }
+    ],
+    "gb": [
+      {
+        "id": "GB-2087",
+        "hardship": "None",
+        "balance": 1950.0
+      }
+    ]
+  }
+}
