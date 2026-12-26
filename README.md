@@ -462,6 +462,14 @@ Run tests: `python -m unittest tests/test_prompt_policy_router.py -v` (`6 / 6` t
 
 Limits: evaluates injected callables and regex patterns offline without live provider SDK calls or distributed session persistence.
 
+## Initiative Intake & Governance Gate (`initiative_gate`)
+
+`heros_rl.initiative_gate` (`InitiativeSpec`, `GovernancePolicy`, `GateDecision`, `evaluate_initiative_gate`, `evaluate_batch`, `load_initiatives_from_json`, `run_initiative_eval_suite`) scores end-to-end AI initiative proposals across integer-cent ROI and payback days, evaluation lift over baseline, p95 latency SLA, data-source readiness (via an injected checker), and confidential/production governance controls (`data_residency`, `human_review`, `audit_trail`, `rollback_plan`, pinned `model_version`).
+
+Run: `python3 -m heros_rl.initiative_gate` and `python3 -m unittest tests/test_initiative_gate.py -v` (`7 / 7` passing in `0.001 s`).
+
+Measured on the 12-case deterministic suite (`run_initiative_eval_suite`): naive stage-only approval baseline `2 / 12` -> gated evaluator **`12 / 12`**. Limits: evaluates offline specs and injected readiness checks without querying live ticketing, catalog, or billing systems.
+
 ## Combined with `intercoll-repayment-ops`
 
 `integrations/intercoll-repayment-ops/adapter.py` joins HEROS-RL migration reward scoring with `intercoll-repayment-ops` public `/health`, `/api/accounts`, and `/api/freshness` state (or snapshot JSON) to block destructive DDL on protected accounts or stale rule packs without copying code between repos.

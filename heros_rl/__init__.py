@@ -124,6 +124,16 @@ from .prompt_policy_router import (
     render_prompt,
     select_model,
 )
+from .initiative_gate import (
+    GateDecision,
+    GovernancePolicy,
+    InitiativeGateError,
+    InitiativeSpec,
+    evaluate_batch,
+    evaluate_initiative_gate,
+    load_initiatives_from_json,
+    run_initiative_eval_suite,
+)
 
 __all__ = [
     "ControlResult",
@@ -225,4 +235,12 @@ __all__ = [
     "filter_content",
     "render_prompt",
     "select_model",
+    "GateDecision",
+    "GovernancePolicy",
+    "InitiativeGateError",
+    "InitiativeSpec",
+    "evaluate_batch",
+    "evaluate_initiative_gate",
+    "load_initiatives_from_json",
+    "run_initiative_eval_suite",
 ]
