@@ -1,0 +1,118 @@
+{
+  "unit": "split_sql",
+  "source": "heros_rl/rewards.py:split_sql",
+  "cases": [
+    {
+      "name": "simple_two_statements",
+      "args": [
+        "SELECT 1; SELECT 2;"
+      ],
+      "expected": [
+        "SELECT 1",
+        "SELECT 2"
+      ]
+    },
+    {
+      "name": "single_quoted_semicolon",
+      "args": [
+        "INSERT INTO t VALUES ('a;b'); SELECT 'it''s; ok';"
+      ],
+      "expected": [
+        "INSERT INTO t VALUES ('a;b')",
+        "SELECT 'it''s; ok'"
+      ]
+    },
+    {
+      "name": "double_quoted_identifier",
+      "args": [
+        "CREATE TABLE \"a;b\" (\"c\" TEXT); DROP TABLE \"a;b\";"
+      ],
+      "expected": [
+        "CREATE TABLE \"a;b\" (\"c\" TEXT)",
+        "DROP TABLE \"a;b\""
+      ]
+    },
+    {
+      "name": "line_comment_with_semicolon",
+      "args": [
+        "-- skip; this\nSELECT 1; -- trailing; comment"
+      ],
+      "expected": [
+        "SELECT 1"
+      ]
+    },
+    {
+      "name": "block_comment_with_semicolon",
+      "args": [
+        "/* a; b */ SELECT /* c; d */ 1; SELECT 2"
+      ],
+      "expected": [
+        "SELECT  1",
+        "SELECT 2"
+      ]
+    },
+    {
+      "name": "trailing_without_semicolon",
+      "args": [
+        "ALTER TABLE users ADD COLUMN bio TEXT;\nUPDATE users SET bio = 'hi'"
+      ],
+      "expected": [
+        "ALTER TABLE users ADD COLUMN bio TEXT",
+        "UPDATE users SET bio = 'hi'"
+      ]
+    },
+    {
+      "name": "empty_input",
+      "args": [
+        ""
+      ],
+      "expected": []
+    },
+    {
+      "name": "zero_statements_only_comments",
+      "args": [
+        "-- only a comment;\n/* and block; */  ;; "
+      ],
+      "expected": []
+    },
+    {
+      "name": "limit_unterminated_block_comment",
+      "args": [
+        "SELECT 1; SELECT 2 /* unterminated; comment"
+      ],
+      "expected": [
+        "SELECT 1",
+        "SELECT 2"
+      ]
+    },
+    {
+      "name": "negative_unterminated_quote",
+      "args": [
+        "SELECT 'abc; def"
+      ],
+      "expected": [
+        "SELECT 'abc; def"
+      ]
+    },
+    {
+      "name": "unicode_identifiers_and_literals",
+      "args": [
+        "SELECT 'café; 東京 🚀'; UPDATE \"Üb\" SET x = 'Ω';"
+      ],
+      "expected": [
+        "SELECT 'café; 東京 🚀'",
+        "UPDATE \"Üb\" SET x = 'Ω'"
+      ]
+    },
+    {
+      "name": "duplicate_semicolons_and_escaped_quotes",
+      "args": [
+        "SELECT 'a''''b';;;SELECT \"x\"\"y\";;"
+      ],
+      "expected": [
+        "SELECT 'a''''b'",
+        "SELECT \"x\"\"y\""
+      ]
+    }
+  ]
+}
