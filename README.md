@@ -498,3 +498,13 @@ Measured across the 6-step agent workflow (`python -m unittest discover -s tests
 ## License
 
 MIT. Copyright (c) 2024-2026 Soumya Debnath.
+
+## Native core (Rust)
+
+`rust/split_sql` is the Rust version of `split_sql` in `heros_rl/rewards.py`. It splits SQL scripts on semicolons outside single quotes, double quotes, line comments, and block comments with safe standard-library code.
+
+Why native: It runs without a Python runtime, forbids `unsafe` code, and avoids panics while matching the Python splitter exactly on Unicode input.
+
+Run its tests: `cd rust && cargo test --all`
+
+Parity: the Rust code and the original give the same answer on all 12 cases of `fixtures/split_sql.json`, which `scripts/native_fixtures.py` writes by running the original.
