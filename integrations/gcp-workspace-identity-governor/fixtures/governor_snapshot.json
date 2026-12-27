@@ -1,0 +1,33 @@
+{
+  "source": "gcp-workspace-identity-governor/packs/gb/rules.json",
+  "checked_on": "2026-12-13",
+  "auth_gate": {
+    "ok": true,
+    "summary": "service_auth_eval before=5/12 after=12/12 refusals=7/7 grants=5/5"
+  },
+  "gateway_gate": {
+    "ok": true,
+    "summary": "{\"total\": 12, \"allowed\": 5, \"denied\": 7, \"naive_matched\": 5, \"governed_matched\": 12}"
+  },
+  "rules_by_country": {
+    "gb": {
+      "rule_id": "GB-ICO-UKGDPR-BREACH-72H",
+      "incident_reporting_window_hours": 72,
+      "source_url": "https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/personal-data-breaches-a-guide/"
+    }
+  },
+  "principals": {
+    "migrator-svc@prod.internal": {
+      "roles": ["roles/viewer"],
+      "scopes": ["db:migrate", "mcp:read"]
+    },
+    "legacy-admin@prod.internal": {
+      "roles": ["roles/owner"],
+      "scopes": ["db:migrate"]
+    },
+    "readonly-bot@prod.internal": {
+      "roles": ["roles/viewer"],
+      "scopes": ["mcp:read"]
+    }
+  }
+}

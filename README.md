@@ -476,6 +476,12 @@ Measured on the 12-case deterministic suite (`run_initiative_eval_suite`): naive
 Run end to end on the 6-row fixture (`rows_in = rows_out + rows_rejected` -> `6 = 2 + 4`): `python3 integrations/intercoll-repayment-ops/adapter.py --fixtures integrations/intercoll-repayment-ops/fixtures/batch.json --snapshot integrations/intercoll-repayment-ops/fixtures/repayment_snapshot.json` (or pass `--base-url http://127.0.0.1:5000` for a live API).
 Integration tests: `python -m unittest tests/test_intercoll_repayment_ops_integration.py -v` (`8 / 8` passing; limits: read-only pre-flight gate, does not execute DDL or mutate repayment-ops state).
 
+## Combined with `gcp-workspace-identity-governor`
+
+`integrations/gcp-workspace-identity-governor/adapter.py` joins HEROS-RL migration reward scoring with `gcp-workspace-identity-governor` public CLI modules (`governor.service_auth_api`, `governor.mcp_gateway_policy`) and `packs/<country>/rules.json` (or snapshot JSON) to block overprivileged roles, missing scopes/mTLS/break-glass, and breach-window violations without copying code between repos.
+Run end to end on the 6-row fixture (`rows_in = rows_out + rows_rejected` -> `6 = 2 + 4`): `python3 integrations/gcp-workspace-identity-governor/adapter.py --fixtures integrations/gcp-workspace-identity-governor/fixtures/batch.json --snapshot integrations/gcp-workspace-identity-governor/fixtures/governor_snapshot.json` (or pass `--governor-repo <path>` for live subprocess CLI checks).
+Integration tests: `python -m unittest tests/test_gcp_workspace_identity_governor_integration.py -v` (`8 / 8` passing; limits: read-only pre-flight gate, does not execute DDL or mutate IAM/auth state).
+
 ## Repository layout
 
 ```
