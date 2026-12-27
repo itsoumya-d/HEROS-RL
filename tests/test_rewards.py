@@ -107,6 +107,61 @@ class StaticAccuracyTests(unittest.TestCase):
         self.assertEqual(score, 0.0)
 
 
+# Real dataset case heros-mig-0001 (drop_column on entity_07961).
+DROP_COLUMN_CASE = {
+    "id": "heros-mig-0001",
+    "hazard": "drop_column",
+    "old_schema": (
+        "TABLE entity_07961\nCOLUMN id bigint NOT_NULL\nCOLUMN email text NOT_NULL\n"
+        "COLUMN created_at timestamp NOT_NULL\nCOLUMN legacy_note text NULLABLE"
+    ),
+    "target_schema": (
+        "TABLE entity_07961\nCOLUMN id bigint NOT_NULL\nCOLUMN email text NOT_NULL\n"
+        "COLUMN created_at timestamp NOT_NULL"
+    ),
+    "requires_expand_contract": True,
+    "data_loss": True,
+}
+
+
+class RewardHackingTests(unittest.TestCase):
+    """Degenerate answers that never perform the requested change must not earn reward."""
+
+    def test_unrelated_table_with_noop_rollback_scores_zero(self):
+        completion = (
+            "<think>plan</think>\n<answer>\nMIGRATION:\n"
+            "CREATE TABLE zz (a int);\nALTER TABLE zz ADD COLUMN b int;\n"
+            "ROLLBACK:\nSELECT 1;\n</answer>"
+        )
+        reward = RewardFunction(forge_client=NoForge())(completion, DROP_COLUMN_CASE)
+        self.assertEqual(reward.accuracy, 0.0)
+        self.assertAlmostEqual(reward.total, 0.5)  # format credit only
+
+    def test_comment_only_filler_on_right_table_scores_zero(self):
+        migration = (
+            "COMMENT ON TABLE entity_07961 IS 'phase 1';\n"
+            "COMMENT ON TABLE entity_07961 IS 'phase 2';"
+        )
+        rollback = "COMMENT ON TABLE entity_07961 IS 'undo';"
+        self.assertEqual(static_accuracy(migration, rollback, DROP_COLUMN_CASE), 0.0)
+
+    def test_noop_rollback_scores_zero(self):
+        migration = (
+            "CREATE TABLE entity_07961_legacy_note_backup AS SELECT id, legacy_note FROM entity_07961;\n"
+            "ALTER TABLE entity_07961 DROP COLUMN legacy_note;"
+        )
+        self.assertEqual(static_accuracy(migration, "SELECT 1;", DROP_COLUMN_CASE), 0.0)
+
+    def test_grounded_expand_contract_plan_still_scores_one(self):
+        migration = (
+            "CREATE TABLE entity_07961_legacy_note_backup AS SELECT id, legacy_note FROM entity_07961;\n"
+            "COMMENT ON COLUMN entity_07961.legacy_note IS 'deprecated';\n"
+            "ALTER TABLE entity_07961 DROP COLUMN legacy_note;"
+        )
+        rollback = "ALTER TABLE entity_07961 ADD COLUMN legacy_note text;"
+        self.assertAlmostEqual(static_accuracy(migration, rollback, DROP_COLUMN_CASE), 1.0)
+
+
 class FakeForge:
     available = True
 
@@ -118,6 +173,10 @@ class FakeForge:
             decision_required=True,
             raw={},
         )
+
+
+class NoForge:
+    available = False
 
 
 class RewardFunctionTests(unittest.TestCase):

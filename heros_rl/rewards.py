@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Deterministic rule-based rewards for migration rewrites.
 
-Format reward follows DeepSeek-R1-Zero: reasoning must be inside  thinking tags
+Format reward follows DeepSeek-R1-Zero: reasoning must be inside <think> tags
 and the executable answer inside <answer> tags. Accuracy reward combines a
 static SQL safety audit with an optional forge risk analysis.
 """
@@ -146,6 +146,43 @@ def _strip_leading_comments(statement: str) -> str:
     return value
 
 
+IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _schema_columns(schema: str) -> dict[str, dict[str, str]]:
+    """Parse Forge-format schema text into {table: {column: definition}}."""
+    tables: dict[str, dict[str, str]] = {}
+    current: dict[str, str] | None = None
+    for line in (schema or "").splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[0].upper() == "TABLE":
+            current = tables.setdefault(parts[1].lower(), {})
+        elif len(parts) >= 2 and parts[0].upper() == "COLUMN" and current is not None:
+            current[parts[1].lower()] = " ".join(parts[2:])
+    return tables
+
+
+def changed_identifiers(case: dict[str, Any]) -> set[str]:
+    """Tables and columns that differ between the case's old and target schema."""
+    old = _schema_columns(str(case.get("old_schema", "")))
+    new = _schema_columns(str(case.get("target_schema", "")))
+    changed = set(old) ^ set(new)
+    for table in set(old) & set(new):
+        before, after = old[table], new[table]
+        changed |= {col for col in set(before) | set(after) if before.get(col) != after.get(col)}
+    return changed
+
+
+def _mentions_any(sql: str, names: set[str]) -> bool:
+    """True when an identifier in ``sql`` is one of ``names`` or embeds one as a
+    ``_``-separated part (so ``legacy_note_backup`` counts for ``legacy_note``)."""
+    for token in IDENT_RE.findall(sql.lower()):
+        for name in names:
+            if token == name or f"_{token}_".find(f"_{name}_") != -1:
+                return True
+    return False
+
+
 def is_destructive(statement: str, pack: RulePack | None = None) -> bool:
     regex = pack.destructive_re if pack else DESTRUCTIVE_RE
     return bool(regex.search(statement))
@@ -170,6 +207,25 @@ def static_accuracy(
     cleaned = [_strip_leading_comments(statement) for statement in statements]
     if any(not pack.allowed_start_re.search(statement) for statement in cleaned):
         return 0.0
+
+    # Grounding gate (closes a reward hack): without it, any two harmless
+    # statements on an unrelated table plus a no-op rollback such as
+    # `SELECT 1;` scored 1.0, which is exactly what a GRPO policy would learn to
+    # emit. The migration and the rollback must both be valid statements that
+    # name a table or column the case actually changes (old vs target schema).
+    # Trade-off: this is a lexical check, not execution. It does not prove the
+    # plan reaches the target schema or that the rollback restores the old one;
+    # that needs the forge analysis or a PostgreSQL sandbox. Cases without
+    # schema text (or with no schema diff) skip the gate.
+    changed = changed_identifiers(case)
+    if changed:
+        rollback_cleaned = [_strip_leading_comments(s) for s in rollback_statements]
+        if any(not pack.allowed_start_re.search(s) for s in rollback_cleaned):
+            return 0.0
+        if not _mentions_any(" ".join(statements), changed) or not _mentions_any(
+            " ".join(rollback_statements), changed
+        ):
+            return 0.0
 
     first_destructive = is_destructive(cleaned[0], pack) if cleaned else False
     any_destructive = any(is_destructive(statement, pack) for statement in cleaned)
