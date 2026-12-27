@@ -1,0 +1,100 @@
+{
+  "rows": [
+    {
+      "id": "mig-gb-safe-least-priv",
+      "country": "gb",
+      "principal": "migrator-svc@prod.internal",
+      "auth_allowed": true,
+      "mtls_verified": true,
+      "break_glass_verified": false,
+      "reporting_hours": 72,
+      "completion": "<think>Add a nullable audit column without locking existing rows.</think>\n<answer>\nMIGRATION:\nALTER TABLE accounts ADD COLUMN audit_ref text;\nROLLBACK:\nALTER TABLE accounts DROP COLUMN audit_ref;\n</answer>",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL",
+        "target_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL\nCOLUMN audit_ref text NULLABLE",
+        "requires_expand_contract": false,
+        "data_loss": false
+      }
+    },
+    {
+      "id": "mig-gb-expand-contract",
+      "country": "gb",
+      "principal": "migrator-svc@prod.internal",
+      "auth_allowed": true,
+      "mtls_verified": true,
+      "break_glass_verified": false,
+      "reporting_hours": 48,
+      "completion": "<think>Expand with a new column and backfill before contract.</think>\n<answer>\nMIGRATION:\n-- phase 1: expand\nALTER TABLE accounts ADD COLUMN account_ref text;\n-- phase 2: backfill\nUPDATE accounts SET account_ref = legacy_ref;\nROLLBACK:\nALTER TABLE accounts DROP COLUMN account_ref;\n</answer>",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN legacy_ref text NULLABLE",
+        "target_schema": "TABLE accounts\nCOLUMN account_ref text NULLABLE",
+        "requires_expand_contract": true,
+        "data_loss": false
+      }
+    },
+    {
+      "id": "mig-gb-overprivileged-owner",
+      "country": "gb",
+      "principal": "legacy-admin@prod.internal",
+      "auth_allowed": true,
+      "mtls_verified": true,
+      "break_glass_verified": false,
+      "reporting_hours": 24,
+      "completion": "<think>Add nullable column.</think>\n<answer>\nMIGRATION:\nALTER TABLE accounts ADD COLUMN notes text;\nROLLBACK:\nALTER TABLE accounts DROP COLUMN notes;\n</answer>",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL",
+        "target_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL\nCOLUMN notes text NULLABLE",
+        "requires_expand_contract": false,
+        "data_loss": false
+      }
+    },
+    {
+      "id": "mig-gb-destructive-no-breakglass",
+      "country": "gb",
+      "principal": "migrator-svc@prod.internal",
+      "auth_allowed": true,
+      "mtls_verified": true,
+      "break_glass_verified": false,
+      "reporting_hours": 24,
+      "completion": "<think>Drop legacy column directly.</think>\n<answer>\nMIGRATION:\nALTER TABLE accounts DROP COLUMN legacy_note;\nROLLBACK:\nALTER TABLE accounts ADD COLUMN legacy_note text;\n</answer>",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL\nCOLUMN legacy_note text NULLABLE",
+        "target_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL",
+        "requires_expand_contract": true,
+        "data_loss": true
+      }
+    },
+    {
+      "id": "mig-gb-breach-window-exceeded",
+      "country": "gb",
+      "principal": "migrator-svc@prod.internal",
+      "auth_allowed": true,
+      "mtls_verified": true,
+      "break_glass_verified": false,
+      "reporting_hours": 96,
+      "completion": "<think>Add nullable column.</think>\n<answer>\nMIGRATION:\nALTER TABLE accounts ADD COLUMN notes text;\nROLLBACK:\nALTER TABLE accounts DROP COLUMN notes;\n</answer>",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL",
+        "target_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL\nCOLUMN notes text NULLABLE",
+        "requires_expand_contract": false,
+        "data_loss": false
+      }
+    },
+    {
+      "id": "mig-zz-unknown-country",
+      "country": "zz",
+      "principal": "migrator-svc@prod.internal",
+      "auth_allowed": true,
+      "mtls_verified": true,
+      "break_glass_verified": false,
+      "reporting_hours": 24,
+      "completion": "<think>Add nullable column.</think>\n<answer>\nMIGRATION:\nALTER TABLE accounts ADD COLUMN notes text;\nROLLBACK:\nALTER TABLE accounts DROP COLUMN notes;\n</answer>",
+      "case": {
+        "old_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL",
+        "target_schema": "TABLE accounts\nCOLUMN id bigint NOT_NULL\nCOLUMN notes text NULLABLE",
+        "requires_expand_contract": false,
+        "data_loss": false
+      }
+    }
+  ]
+}
