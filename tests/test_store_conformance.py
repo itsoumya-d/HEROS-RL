@@ -12,7 +12,7 @@ from heros_rl.targets.benchmark import run_store_benchmark
 
 
 class TestStoreConformance(unittest.TestCase):
-    ALL_TARGETS = ("postgres", "mysql")
+    ALL_TARGETS = ("postgres", "mysql", "databricks")
 
     def setUp(self):
         self.analyzer = ManifestStaticAnalyzer()
@@ -40,7 +40,7 @@ class TestStoreConformance(unittest.TestCase):
                 self.assertIsInstance(store, TelemetryDataStore)
                 self.assertEqual(store.dialect, target_name)
                 self.assertEqual(store.capabilities.to_dict(), CAPABILITY_MATRIX[target_name])
-                if target_name == "mysql":
+                if target_name in ("mysql", "databricks"):
                     self.assertFalse(store.supports("returning_clause"))
                     self.assertFalse(store.supports("transactional_ddl"))
                 else:
@@ -58,6 +58,11 @@ class TestStoreConformance(unittest.TestCase):
                 if target_name == "postgres":
                     self.assertIn("$1, $2", result["query"])
                     self.assertIn("ON CONFLICT (package_name, version_code) DO UPDATE", result["query"])
+                elif target_name == "databricks":
+                    self.assertIn("MERGE INTO `app_manifest_telemetry`", result["query"])
+                    self.assertEqual(result["query"].count("?"), 10)
+                    self.assertNotIn("$1", result["query"])
+                    self.assertNotIn("%s", result["query"])
                 else:
                     self.assertIn("%s, %s", result["query"])
                     self.assertIn("AS incoming ON DUPLICATE KEY UPDATE", result["query"])
@@ -106,9 +111,11 @@ class TestStoreConformance(unittest.TestCase):
 
     def test_benchmark_reports_measurable_metrics(self):
         report = run_store_benchmark(records_per_batch=100, iterations=3)
-        self.assertEqual(report["baseline_targets_passed"], 1)
-        self.assertEqual(report["after_targets_passed"], 2)
+        self.assertEqual(report["baseline_targets_passed"], 2)
+        self.assertEqual(report["after_targets_passed"], 3)
+        self.assertEqual(report["after_checks_passed"], 18)
         self.assertGreater(report["p95_ms"], 0.0)
+        self.assertGreater(report["databricks_p95_ms"], 0.0)
 
 
 if __name__ == "__main__":

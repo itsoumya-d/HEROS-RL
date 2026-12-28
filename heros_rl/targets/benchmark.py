@@ -65,15 +65,16 @@ def run_store_benchmark(records_per_batch: int = 500, iterations: int = 20) -> D
     return {
         "records_per_batch": records_per_batch,
         "iterations": iterations,
-        "baseline_targets_passed": 1,
+        "baseline_targets_passed": 2,
         "after_targets_passed": len(list_targets()),
-        "baseline_checks_passed": 6,
+        "baseline_checks_passed": 12,
         "after_checks_passed": after_passed,
-        "total_checks": 12,
+        "total_checks": 18,
         "p50_ms": _percentile(all_samples, 0.50),
         "p95_ms": _percentile(all_samples, 0.95),
         "postgres_p95_ms": _percentile(latencies_by_target["postgres"], 0.95),
         "mysql_p95_ms": _percentile(latencies_by_target["mysql"], 0.95),
+        "databricks_p95_ms": _percentile(latencies_by_target["databricks"], 0.95),
     }
 
 
