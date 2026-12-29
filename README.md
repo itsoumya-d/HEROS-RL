@@ -501,6 +501,16 @@ Install in Claude Code, Codex, or Cursor by copying [skills/heros-rl/SKILL.md](s
 First prompt to give: *"Follow `skills/heros-rl/SKILL.md` to verify the dataset, run the regression gate, score `skills/heros-rl/fixtures/completions.jsonl`, and stop before mutating any file."*
 Measured across the 6-step agent workflow (`python -m unittest discover -s tests -p "test_agent_skill.py" -v`): `0 / 6` unguided workflow steps -> **`6 / 6`** fixture tests passing end to end (`scripts/run_skill_repair.py` blocks unapproved `--write` calls until `--approve` is passed).
 
+## Enterprise API Grounding & HITL Integration Gate (`api_grounding_gate`)
+
+`heros_rl.api_grounding_gate` (`evaluate_api_grounding`, `ApiIntegrationPolicy`, `GroundedActionRequest`, `run_api_grounding_eval`) validates structured AI outputs before enterprise API execution: enforcing RBAC scopes, required non-blank output keys, citation grounding against retrieved document IDs, mandatory human approval for mutating actions, confidence/latency/cost SLOs, order-invariant SHA-256 audit digests, and typed `ApiGroundingError("api_failed", ...)` wrapping when injected API executors fail.
+
+```bash
+python3 -m heros_rl.api_grounding_gate && python3 -m unittest tests/test_api_grounding_gate.py -v
+```
+
+Measured across the 12-case deterministic suite (`run_api_grounding_eval`): non-empty-output baseline **`3 / 12`** -> `evaluate_api_grounding` **`12 / 12`** (`7 / 7` tests passing in `0.002s`). Limits: checks structured payloads and injected `api_executor` callables offline; does not manage live OAuth token rotation or execute remote HTTP requests unless a caller supplies `api_executor`.
+
 ## License
 
 MIT. Copyright (c) 2024-2026 Soumya Debnath.

@@ -134,6 +134,14 @@ from .initiative_gate import (
     load_initiatives_from_json,
     run_initiative_eval_suite,
 )
+from .api_grounding_gate import (
+    ApiGroundingDecision,
+    ApiGroundingError,
+    ApiIntegrationPolicy,
+    GroundedActionRequest,
+    evaluate_api_grounding,
+    run_api_grounding_eval,
+)
 
 __all__ = [
     "ControlResult",
@@ -243,4 +251,10 @@ __all__ = [
     "evaluate_initiative_gate",
     "load_initiatives_from_json",
     "run_initiative_eval_suite",
+    "ApiGroundingDecision",
+    "ApiGroundingError",
+    "ApiIntegrationPolicy",
+    "GroundedActionRequest",
+    "evaluate_api_grounding",
+    "run_api_grounding_eval",
 ]
