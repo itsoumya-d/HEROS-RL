@@ -2,16 +2,28 @@
 
 Critic-free **Group Relative Policy Optimization (GRPO)** for rewriting
 hazardous PostgreSQL schema migrations into zero-downtime expand-and-contract
-plans.
+plans — deterministic verifier, 500-case dataset, evaluation harness, and
+TRL/Unsloth training entry points for `deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B`.
+
+## Verified status & numbers (`main` CI run `52504545724`)
+
+- **Deterministic verifier & reward stack:** zero third-party runtime dependencies; enforces strict format, expand-and-contract SQL safety, and rollback audits.
+- **Benchmark dataset:** **`500`** committed migration cases (`python scripts/build_dataset.py --check`).
+- **Automated tests:** **`199` core unit tests passing** (`6.654s` local, `OK (skipped=5)` without PyTorch) plus **`5` CPU PyTorch GRPO loss tests passing** in GitHub Actions (`CI` `52504545724`).
+- **Model training:** TRL/Unsloth 1.5B scripts are provided; empirical GPU run results are pending (see [RESULTS.md](RESULTS.md)).
+
+## Run locally
+
+```bash
+python3 -m pip install -e .
+python3 scripts/build_dataset.py --check
+python3 -m unittest discover -s tests -q
+```
 
 HEROS-RL replaces the PPO value network with a group baseline: sample `G`
 completions per migration prompt, normalise their deterministic rewards inside
 the group, and optimise the clipped surrogate with an explicit KL penalty to a
 frozen reference policy.
-
-This repository contains the algorithm, the deterministic reward stack, a
-500-case dataset, evaluation harness, and TRL/Unsloth training entry points for
-`deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B`.
 
 ## Research basis
 
