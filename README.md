@@ -523,6 +523,16 @@ python3 -m heros_rl.api_grounding_gate && python3 -m unittest tests/test_api_gro
 
 Measured across the 12-case deterministic suite (`run_api_grounding_eval`): non-empty-output baseline **`3 / 12`** -> `evaluate_api_grounding` **`12 / 12`** (`7 / 7` tests passing in `0.002s`). Limits: checks structured payloads and injected `api_executor` callables offline; does not manage live OAuth token rotation or execute remote HTTP requests unless a caller supplies `api_executor`.
 
+## Hybrid RAG & Document Extraction Gate (`doc_retrieval_gate`)
+
+`heros_rl.doc_retrieval_gate` (`evaluate_doc_retrieval`, `DocumentChunk`, `RetrievalPolicy`, `run_doc_retrieval_eval`) filters extracted document chunks by tenant isolation, minimum OCR confidence, and non-blank text; fuses lexical and vector rankings via deterministic Reciprocal Rank Fusion (RRF); enforces per-request context cost budgets; and wraps injected `retriever` failures in `DocRetrievalGateError`.
+
+```bash
+python3 -m heros_rl.doc_retrieval_gate && python3 -m unittest tests/test_doc_retrieval_gate.py -v
+```
+
+Measured across the 12-case deterministic suite (`run_doc_retrieval_eval`): naive non-empty top-k baseline **`5 / 12`** -> `evaluate_doc_retrieval` **`12 / 12`** (`7 / 7` tests passing in `0.001 s`). Limits: scores offline in-memory chunks or injected `retriever` callbacks without connecting to live OCR services, embedding APIs, or vector databases.
+
 ## License
 
 MIT. Copyright (c) 2024-2026 Soumya Debnath.
