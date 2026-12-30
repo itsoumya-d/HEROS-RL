@@ -142,6 +142,14 @@ from .api_grounding_gate import (
     evaluate_api_grounding,
     run_api_grounding_eval,
 )
+from .doc_retrieval_gate import (
+    DocRetrievalGateError,
+    DocumentChunk,
+    RetrievalGateReport,
+    RetrievalPolicy,
+    evaluate_doc_retrieval,
+    run_doc_retrieval_eval,
+)
 
 __all__ = [
     "ControlResult",
@@ -257,4 +265,10 @@ __all__ = [
     "GroundedActionRequest",
     "evaluate_api_grounding",
     "run_api_grounding_eval",
+    "DocRetrievalGateError",
+    "DocumentChunk",
+    "RetrievalGateReport",
+    "RetrievalPolicy",
+    "evaluate_doc_retrieval",
+    "run_doc_retrieval_eval",
 ]
