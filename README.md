@@ -546,3 +546,8 @@ Why native: It runs without a Python runtime, forbids `unsafe` code, and avoids 
 Run its tests: `cd rust && cargo test --all`
 
 Parity: the Rust code and the original give the same answer on all 12 cases of `fixtures/split_sql.json`, which `scripts/native_fixtures.py` writes by running the original.
+
+## Combined with `aeo_geo` (`integrations/aeo_geo/`)
+
+`integrations/aeo_geo/adapter.py` reads `aeo_geo`'s public `packs/<country>/rules.json` and `rubric.json` files to gate HEROS-RL migration plans on audit score (`>= 80`), UK disclosure fields, non-essential tracking consent, and 72h breach SLA with SHA-256 receipts (`2 / 10` allow-all baseline -> `10 / 10` matched, `7 / 7` tests passing).
+Run end to end on fixtures: `python3 integrations/aeo_geo/adapter.py --packs integrations/aeo_geo/fixtures/packs --rubric integrations/aeo_geo/fixtures/rubric.json --batch integrations/aeo_geo/fixtures/batch.json` (pass a live `aeo_geo` checkout's `packs/` and `rubric.json` in production).
