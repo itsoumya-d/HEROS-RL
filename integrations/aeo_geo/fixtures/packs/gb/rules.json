@@ -1,0 +1,30 @@
+{
+  "country": "gb",
+  "name": "United Kingdom",
+  "rules_as_of": "2026-12-05",
+  "rules": [
+    {
+      "id": "GB-COMPANIES-DISCLOSURE",
+      "decides": "UK limited company website disclosure fields",
+      "values": {
+        "applies_to_commercial_digital_service": true,
+        "required_fields": ["legal_name", "register_number", "street_address", "registration_jurisdiction"]
+      }
+    },
+    {
+      "id": "GB-PECR-REG6-COOKIES",
+      "decides": "Prior active consent required for non-essential tracking cookies",
+      "values": {
+        "require_prior_consent_for_non_essential": true,
+        "exempt_categories": ["strictly_necessary"]
+      }
+    },
+    {
+      "id": "GB-GDPR-33-BREACH-72H",
+      "decides": "ICO breach notification SLA within 72 hours",
+      "values": {
+        "max_notification_hours": 72
+      }
+    }
+  ]
+}

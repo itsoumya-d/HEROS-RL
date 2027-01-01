@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "threshold": 80,
+  "maxRounds": 3,
+  "checks": [
+    { "id": "score_bounds", "weight": 20, "threshold": 100, "repairable": true },
+    { "id": "required_containers", "weight": 15, "threshold": 100, "repairable": true },
+    { "id": "enum_and_format", "weight": 10, "threshold": 100, "repairable": true },
+    { "id": "platform_coverage", "weight": 25, "threshold": 1, "repairable": false },
+    { "id": "page_findings_present", "weight": 15, "threshold": 1, "repairable": false },
+    { "id": "narrative_consistency", "weight": 15, "threshold": 1, "repairable": false }
+  ]
+}
