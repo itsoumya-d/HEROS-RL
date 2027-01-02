@@ -551,3 +551,13 @@ Parity: the Rust code and the original give the same answer on all 12 cases of `
 
 `integrations/aeo_geo/adapter.py` reads `aeo_geo`'s public `packs/<country>/rules.json` and `rubric.json` files to gate HEROS-RL migration plans on audit score (`>= 80`), UK disclosure fields, non-essential tracking consent, and 72h breach SLA with SHA-256 receipts (`2 / 10` allow-all baseline -> `10 / 10` matched, `7 / 7` tests passing).
 Run end to end on fixtures: `python3 integrations/aeo_geo/adapter.py --packs integrations/aeo_geo/fixtures/packs --rubric integrations/aeo_geo/fixtures/rubric.json --batch integrations/aeo_geo/fixtures/batch.json` (pass a live `aeo_geo` checkout's `packs/` and `rubric.json` in production).
+
+## Production LLM Failure-Mode Eval (`failure_mode_eval`)
+
+After this, engineers can score production LLM and agent traces across 6 failure modes (`empty_output`, `schema_violation`, `hallucinated_citation`, `latency_breach`, `cost_breach`, `fallback_missing`) with integer micro-USD cost limits and basis-point pass rates using `python3 -m heros_rl.failure_mode_eval`.
+
+```bash
+python3 -m heros_rl.failure_mode_eval && python3 -B -m unittest tests/test_failure_mode_eval.py -v
+```
+
+Measured on the fixed 12-case deterministic suite (`run_failure_mode_eval`): non-empty-output baseline **`5 / 12`** -> `evaluate_production_traces` **`12 / 12`** (`4` pass, `2` degraded fallback, `6` fail; `7 / 7` tests passing, zero new dependencies). Limits: evaluates normalized in-memory traces or injected `trace_loader` callbacks offline without polling live observability backends.
